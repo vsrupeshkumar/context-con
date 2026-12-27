@@ -2,9 +2,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 // node_modules/zod/v4/core/util.js
 function getEnumValues(entries) {
@@ -6453,285 +6453,6 @@ function amendRecord(record, change, at) {
 		from: old.from && firstDay(old.from) > day ? old.from : day
 	})];
 }
-// src/meko/clerk.ts
-/**
-* The clerk: keeps the record in Meko so that Meko alone is enough.
-*
-* Each decision is a memory, which is how the judge and every other agent on
-* the datapack finds it. The manifest, an artifact named by its content, says
-* word for word what the record is, and each version of it names the version
-* before: a chain that shows what the record said on any past day and who has
-* been changing it since. The clerk's own turns point to every version.
-*
-* A change touches only what changed. A decision that is new is added, one that
-* was ended or reworded has its memory updated so an agent reading the memory
-* alone is not misled, and one that left the record is marked so. Nothing is
-* deleted.
-*/
-var MANIFEST_FORMAT = 2;
-var manifestSchema = object({
-	kind: literal("contextcourt-record"),
-	format: literal(MANIFEST_FORMAT),
-	datapack_id: string(),
-	number: number().int().positive(),
-	/** The hash of the version before this one. */
-	previous: string().nullable(),
-	filed_at: string(),
-	decisions: array(object({
-		id: string().min(1),
-		text: string(),
-		source: _enum([
-			"confluence",
-			"jira",
-			"manual"
-		]),
-		stale: boolean().optional(),
-		restricted: boolean().optional(),
-		from: string().optional(),
-		until: string().optional(),
-		cite: string().optional(),
-		memory_id: string().nullable()
-	}))
-});
-var RECORD_CONVERSATION = {
-	agent: AGENTS$1.clerk,
-	key: "record",
-	title: "ContextCourt record"
-};
-var openRecordConversation = (meko, datapackId) => openConversation(meko, {
-	datapackId,
-	...RECORD_CONVERSATION
-});
-/** The versions the clerk's turns name, oldest first. */
-var versionsNamed = (turns) => turns.flatMap(({ metadata: m }) => m.kind === "record" && typeof m.manifest === "string" && typeof m.number === "number" ? [{
-	hash: m.manifest,
-	number: m.number
-}] : []);
-var newest = (versions) => versions.reduce((best, v) => !best || v.number >= best.number ? v : best, null);
-async function openManifest(meko, a) {
-	const file = await getArtifact(meko, {
-		...a,
-		agent: AGENTS$1.clerk
-	});
-	if (file.text === null) return {
-		record: null,
-		problem: file.problem
-	};
-	let m;
-	try {
-		m = manifestSchema.parse(JSON.parse(file.text));
-	} catch {
-		return {
-			record: null,
-			problem: "it is not a record manifest"
-		};
-	}
-	if (m.datapack_id !== a.datapackId) return {
-		record: null,
-		problem: `it was filed for another datapack (${m.datapack_id})`
-	};
-	return {
-		record: {
-			hash: a.hash,
-			number: m.number,
-			previous: m.previous,
-			filedAt: m.filed_at,
-			decisions: m.decisions.map(({ memory_id: _, ...d }) => tidyDecision(d)),
-			memoryIds: new Map(m.decisions.flatMap((d) => d.memory_id ? [[d.id, d.memory_id]] : []))
-		},
-		problem: null
-	};
-}
-/** The record as it now stands on the datapack, or the version named. Null when none was ever filed. */
-async function readRecord(meko, datapackId, hash) {
-	return readFrom(meko, datapackId, await openRecordConversation(meko, datapackId), hash);
-}
-async function readFrom(meko, datapackId, conversation, hash) {
-	const wanted = hash ?? newest(versionsNamed(await readTurns(meko, {
-		datapackId,
-		agent: AGENTS$1.clerk,
-		conversation
-	})))?.hash;
-	if (!wanted) return null;
-	const { record, problem } = await openManifest(meko, {
-		datapackId,
-		conversation,
-		hash: wanted
-	});
-	if (!record) throw new MekoError(`The record's manifest ${wanted.slice(0, 12)} cannot be used: ${problem}.`, "record_unreadable");
-	return record;
-}
-/**
-* Every version of the record, newest first, and everything wrong with the
-* chain: a version that is gone or was changed, one that does not name the
-* version before it, or two that both follow the same one.
-*/
-async function recordVersions(meko, datapackId, conversation) {
-	const conv = conversation ?? await openRecordConversation(meko, datapackId);
-	const named = versionsNamed(await readTurns(meko, {
-		datapackId,
-		agent: AGENTS$1.clerk,
-		conversation: conv
-	})).sort((a, b) => b.number - a.number);
-	const versions = [];
-	const problems = [];
-	const seen = /* @__PURE__ */ new Map();
-	for (const v of named) {
-		const twin = seen.get(v.number);
-		if (twin === v.hash) continue;
-		if (twin) problems.push(`two different versions are numbered ${v.number} (${twin.slice(0, 12)} and ${v.hash.slice(0, 12)}): two changes were made at once, and only one is in force`);
-		seen.set(v.number, v.hash);
-		const { record, problem } = await openManifest(meko, {
-			datapackId,
-			conversation: conv,
-			hash: v.hash
-		});
-		if (!record) {
-			problems.push(`version ${v.number} (${v.hash.slice(0, 12)}): ${problem}`);
-			continue;
-		}
-		if (record.number !== v.number) problems.push(`version ${v.number} (${v.hash.slice(0, 12)}) calls itself version ${record.number}`);
-		versions.push(record);
-	}
-	for (const v of versions) {
-		const before = seen.get(v.number - 1) ?? null;
-		if (v.previous !== before && !(v.number === 1 && v.previous === null)) problems.push(`version ${v.number} says it follows ${v.previous?.slice(0, 12) ?? "nothing"}, but version ${v.number - 1} is ${before?.slice(0, 12) ?? "not named by the clerk"}`);
-	}
-	return {
-		versions,
-		problems
-	};
-}
-var offTheRecord = (d, day) => `[off the record since ${day}: decision ${d.id}] ${d.text}`;
-var isOffTheRecord = (memory, id) => /^\[off the record since \d{4}-\d{2}-\d{2}: decision ([^\]]+)\] /.exec(memory)?.[1] === id;
-/** Put this record on file: the same record is left as it is, a changed one becomes the next version. */
-async function putOnRecord(meko, datapackId, decisions, now) {
-	const conversation = await openRecordConversation(meko, datapackId);
-	const where = {
-		datapackId,
-		agent: AGENTS$1.clerk,
-		conversation
-	};
-	const wanted = decisions.map(safeDecision).sort((a, b) => byCodePoint$1(a.id, b.id));
-	let current = null;
-	try {
-		current = await readFrom(meko, datapackId, conversation);
-	} catch (e) {
-		if (!(e instanceof MekoError && e.code === "record_unreadable")) throw e;
-	}
-	const before = new Map(current?.decisions.map((d) => [d.id, d]));
-	const ids = new Set(wanted.map((d) => d.id));
-	const added = wanted.filter((d) => !before.has(d.id));
-	const changed = wanted.filter((d) => before.has(d.id) && !sameDecision(before.get(d.id), d));
-	const removed = (current?.decisions ?? []).filter((d) => !ids.has(d.id));
-	if (current && added.length + changed.length + removed.length === 0) return {
-		...current,
-		alreadyOnFile: true,
-		added: [],
-		changed: [],
-		removed: []
-	};
-	const memoryIds = new Map(current?.memoryIds);
-	const update = async (id, text) => {
-		const memoryId = memoryIds.get(id);
-		if (!memoryId) return false;
-		try {
-			await meko.call("memory_update", {
-				memory_id: memoryId,
-				text,
-				datapack_id: datapackId,
-				agent_id: AGENTS$1.clerk,
-				conversation_id: conversation
-			});
-			return true;
-		} catch (e) {
-			if (e instanceof MekoError && e.code === "not_found") return false;
-			throw e;
-		}
-	};
-	const already = added.length > 0 ? await memoriesOn(meko, datapackId, false) : null;
-	const add = async (d) => {
-		const kept = already && writtenBy(already, AGENTS$1.clerk, decisionMemoryText(d));
-		const id = (kept && already.texts.get(kept) === decisionMemoryText(d) ? kept : null) ?? firstId(await meko.call("memory_add", {
-			text: decisionMemoryText(d),
-			datapack_id: datapackId,
-			agent_id: AGENTS$1.clerk,
-			conversation_id: conversation,
-			metadata: JSON.stringify({
-				kind: "decision",
-				decision_id: d.id,
-				source: d.source,
-				stale: !!d.stale,
-				restricted: !!d.restricted,
-				...d.from !== void 0 || d.until !== void 0 ? {
-					from: d.from ?? null,
-					until: d.until ?? null,
-					...d.cite ? { cite: d.cite } : {}
-				} : {}
-			})
-		}));
-		if (id) memoryIds.set(d.id, id);
-		else memoryIds.delete(d.id);
-	};
-	for (const d of added) await add(d);
-	for (const d of changed) if (!await update(d.id, decisionMemoryText(d))) await add(d);
-	const day = now.toISOString().slice(0, 10);
-	for (const d of removed) {
-		await update(d.id, offTheRecord(d, day));
-		memoryIds.delete(d.id);
-	}
-	const manifest = {
-		kind: "contextcourt-record",
-		format: MANIFEST_FORMAT,
-		datapack_id: datapackId,
-		number: (current?.number ?? 0) + 1,
-		previous: current?.hash ?? null,
-		filed_at: now.toISOString(),
-		decisions: wanted.map((d) => ({
-			...d,
-			memory_id: memoryIds.get(d.id) ?? null
-		}))
-	};
-	const hash = await putArtifact(meko, {
-		...where,
-		filename: "contextcourt-record.json",
-		text: JSON.stringify(manifest, null, 2)
-	});
-	const list = (xs) => xs.map((d) => d.id);
-	await saveTurn(meko, where, {
-		input: `Put a record of ${wanted.length} decisions on file.`,
-		output: `Version ${manifest.number} of the record filed (manifest ${hash.slice(0, 12)}): ${added.length} added, ${changed.length} changed, ${removed.length} taken off.`,
-		reasoning: "Each decision is saved word for word, so the judge quotes it exactly. The manifest is filed last, is named by its content and names the version before it, so anyone can see what the record said on any day.",
-		plan: [
-			...added.length ? ["memory_add each new decision"] : [],
-			...changed.length + removed.length ? ["memory_update each decision that changed"] : [],
-			"artifact_put the record manifest"
-		],
-		metadata: {
-			kind: "record",
-			manifest: hash,
-			number: manifest.number,
-			previous: manifest.previous,
-			decisions: wanted.length,
-			added: list(added),
-			changed: list(changed),
-			removed: list(removed)
-		},
-		seed: `record:${hash}`
-	});
-	return {
-		hash,
-		number: manifest.number,
-		previous: manifest.previous,
-		filedAt: manifest.filed_at,
-		decisions: wanted,
-		memoryIds,
-		alreadyOnFile: false,
-		added: list(added),
-		changed: list(changed),
-		removed: list(removed)
-	};
-}
 // src/core/conditions.ts
 var UNIT_AFTER = /^\s*(ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|[kmgt]i?b|bytes?|%|percent)(?![a-z])/i;
 /** A written unit as its base unit and factor. */
@@ -7128,7 +6849,7 @@ function numberFromWords(text) {
 var SPACE = String.raw`[ \u00a0\u2009\u202f]`;
 var QUALIFIER = /^(?:(?<exactly>exactly)|about|approximately|approx\.?|around|roughly|nearly|≈|~)\s*/i;
 var TRAILING_EXACT = /\s*(?:\(\s*exact\s*\)|exactly)$/i;
-var NUMBER = new RegExp(String.raw`^(?<sign>[+-])?(?<int>\d+(?:${SPACE}\d{3})*)(?:\.(?<frac>\d+(?:${SPACE}\d{1,3})*))?`);
+var NUMBER$1 = new RegExp(String.raw`^(?<sign>[+-])?(?<int>\d+(?:${SPACE}\d{3})*)(?:\.(?<frac>\d+(?:${SPACE}\d{1,3})*))?`);
 var UNCERTAINTY = /^\s*(?:\(\s*\d+(?:\.\d+)?\s*\)|(?:±|\+\/-|\+-)\s*\d+(?:\.\d+)?)/;
 var E_NOTATION = /^\s*[eE](?<pow>[+-]?\d+)/;
 var TIMES_TEN = /^\s*(?:×|x|\*)\s*10\s*(?:\^\s*(?<pow>[+-]?\d+)|(?<sup>[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/;
@@ -7161,7 +6882,7 @@ function parseQuantity(raw, opts = {}) {
 		exact = true;
 		s = s.slice(word[0].length);
 	} else {
-		const m = s.match(NUMBER);
+		const m = s.match(NUMBER$1);
 		if (!m?.groups) return null;
 		negative = m.groups.sign === "-";
 		intPart = m.groups.int.replace(/\s/g, "");
@@ -7934,6 +7655,1098 @@ function normalizeEvidence(evidence, vocabulary = "team") {
 /** Normalize multiple records; preserves input order for stable ids. */
 function normalizeAll(evidence, vocabulary = "team") {
 	return evidence.flatMap((e) => normalizeEvidence(e, vocabulary));
+}
+// src/code/rule.ts
+/**
+* A decision's words as something code can be held to: one figure, and on which
+* side of it the words put an amount.
+*
+* Far stricter than the plan check, because a wrong reading here would become a
+* wrong test. One sentence with one figure, or it says why not. A limit is read
+* as the place where the answer changes, so both sides of it are tested.
+*/
+/** What a binding can hand to the code, and how much of the kind's base one of it is. */
+var GIVEN = {
+	cents: {
+		kinds: [
+			"usd",
+			"eur",
+			"gbp"
+		],
+		factor: .01,
+		step: 1
+	},
+	amount: {
+		kinds: [
+			"usd",
+			"eur",
+			"gbp"
+		],
+		factor: 1,
+		step: .01
+	},
+	dollars: {
+		kinds: ["usd"],
+		factor: 1,
+		step: .01
+	},
+	euros: {
+		kinds: ["eur"],
+		factor: 1,
+		step: .01
+	},
+	pounds: {
+		kinds: ["gbp"],
+		factor: 1,
+		step: .01
+	},
+	ms: {
+		kinds: ["time"],
+		factor: .001,
+		step: 1
+	},
+	seconds: {
+		kinds: ["time"],
+		factor: 1,
+		step: 1
+	},
+	minutes: {
+		kinds: ["time"],
+		factor: 60,
+		step: 1
+	},
+	hours: {
+		kinds: ["time"],
+		factor: 3600,
+		step: 1
+	},
+	days: {
+		kinds: ["time"],
+		factor: 86400,
+		step: 1
+	},
+	weeks: {
+		kinds: ["time"],
+		factor: 604800,
+		step: 1
+	},
+	months: {
+		kinds: ["months"],
+		factor: 1,
+		step: 1
+	},
+	years: {
+		kinds: ["months"],
+		factor: 12,
+		step: 1
+	},
+	percent: {
+		kinds: ["percent"],
+		factor: 1,
+		step: 1
+	},
+	count: {
+		kinds: ["count"],
+		factor: 1,
+		step: 1
+	}
+};
+var GIVEN_WORDS = Object.keys(GIVEN);
+var FIGURE$1 = /(?<![\w.,-])([$€£]\s?)?(\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|thousand|million))?)(?![\w])(?:\s*(%|percent\b|usd\b|eur\b|gbp\b|dollars?\b|euros?\b|pounds?\b|[a-z]+))?/gi;
+var TIME = [
+	[/^(?:ms|milliseconds?)$/, .001],
+	[/^(?:s|secs?|seconds?)$/, 1],
+	[/^(?:mins?|minutes?)$/, 60],
+	[/^(?:h|hrs?|hours?)$/, 3600],
+	[/^days?$/, 86400],
+	[/^(?:weeks?|wks?)$/, 604800]
+];
+/** Floating point leaves 0.30000000000000004 behind, and a boundary has to be exact. */
+var exact = (n) => Math.round(n * 1e6) / 1e6;
+function figureOf(m) {
+	const value = parseAmount(m[2]);
+	if (value === null) return "its figure cannot be read";
+	const unit = (m[3] ?? "").toLowerCase();
+	if (m[1]?.includes("€") || /^eur/.test(unit)) return {
+		value,
+		kind: "eur"
+	};
+	if (m[1]?.includes("£") || /^(?:gbp|pounds?)$/.test(unit)) return {
+		value,
+		kind: "gbp"
+	};
+	if (m[1] || /^(?:usd|dollars?)$/.test(unit)) return {
+		value,
+		kind: "usd"
+	};
+	if (unit === "%" || unit === "percent") return {
+		value,
+		kind: "percent"
+	};
+	if (/^(?:[kmgt]i?b|(?:kilo|mega|giga|tera)?bytes?)$/.test(unit)) return "a size can mean two numbers of bytes (1000 or 1024)";
+	if (/^months?$/.test(unit)) return {
+		value,
+		kind: "months"
+	};
+	if (/^years?$/.test(unit)) return {
+		value: value * 12,
+		kind: "months"
+	};
+	const time = TIME.find(([re]) => re.test(unit));
+	return time ? {
+		value: exact(value * time[1]),
+		kind: "time"
+	} : {
+		value,
+		kind: "count"
+	};
+}
+/** On which side of the figure the words put an amount. */
+function sideOf(text) {
+	if (/\bexceed(?:s|ed|ing)?\b/i.test(text)) return ">";
+	if (/\b(?:capped\s+at|limited\s+to|(?:a\s+)?max(?:imum)?(?:\s+of)?)\s+[$€£]?\s?\d/i.test(text)) return "<=";
+	if (/\bmin(?:imum)?(?:\s+of)?\s+[$€£]?\s?\d/i.test(text)) return ">=";
+	const c = extractCondition(text)?.condition;
+	return c && c.op !== "=" ? c.op : null;
+}
+function readRule$1(d) {
+	const no = (problem) => ({
+		rule: null,
+		problem
+	});
+	if (d.restricted) return no("it is marked restricted");
+	if (d.stale) return no("it is marked stale");
+	if (splitSentences(d.text).length !== 1) return no("it says more than one thing");
+	if (HEDGE.test(d.text)) return no("its words are not firm");
+	if (/\b(?:except|unless|apart\s+from|other\s+than|excluding|only\s+(?:if|when))\b/i.test(d.text)) return no("it has an exception, which one figure cannot test");
+	const figures = [...d.text.matchAll(FIGURE$1)];
+	if (figures.length === 0) return no("it has no figure to test");
+	if (figures.length > 1) return no("it has more than one figure");
+	const figure = figureOf(figures[0]);
+	if (typeof figure === "string") return no(figure);
+	return {
+		rule: {
+			figure,
+			op: sideOf(d.text),
+			environment: extractEnvironment(d.text)
+		},
+		problem: null
+	};
+}
+/** A figure in the words a binding uses, or why it cannot be put that way. */
+function inWords(f, word) {
+	const g = GIVEN[word];
+	if (!g.kinds.includes(f.kind)) return `the decision's figure cannot be given in ${word}`;
+	const n = exact(f.value / g.factor);
+	return Math.abs(n / g.step - Math.round(n / g.step)) < 1e-6 ? n : `the decision's figure is not a whole number of ${word}`;
+}
+var holds = (op, limit, n) => op === ">" ? n > limit : op === ">=" ? n >= limit : op === "<" ? n < limit : n <= limit;
+/**
+* The amounts to try: each side of every limit the decision has had, one round
+* amount between neighbours, and half and double the limit in force.
+*/
+function probes(limits, word) {
+	const { step } = GIVEN[word];
+	const sorted = [...new Set(limits)].sort((a, b) => a - b);
+	const between = sorted.slice(1).flatMap((hi, i) => {
+		const lo = sorted[i];
+		const round = 10 ** Math.floor(Math.log10(hi - lo));
+		const n = exact((Math.floor(lo / round) + 1) * round);
+		return n > lo && n < hi ? [n] : [];
+	});
+	const now = limits[0];
+	const all = [
+		...sorted.flatMap((t) => [
+			t - step,
+			t,
+			t + step
+		]),
+		...between,
+		Math.floor(now / 2 / step) * step,
+		now * 2
+	];
+	return {
+		points: [...new Set(all.map(exact))].filter((n) => n >= 0).sort((a, b) => a - b),
+		between
+	};
+}
+var MONEY = {
+	usd: "$",
+	eur: "€",
+	gbp: "£"
+};
+/** An amount as a person would write it: 250000 cents as $2,500. */
+function amountWords(n, word, kind) {
+	const sign = MONEY[kind];
+	if (!sign) return `${n.toLocaleString("en-US")} ${word === "count" ? "" : word}`.trim();
+	const v = exact(n * GIVEN[word].factor);
+	return `${sign}${v.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2 })}`;
+}
+var SIDE = {
+	">=": "from",
+	">": "above",
+	"<=": "up to",
+	"<": "below"
+};
+var ruleWords = (r, word, limit) => `${r.op ? `${SIDE[r.op]} ` : ""}${amountWords(limit, word, r.figure.kind)}${r.environment ? ` in ${r.environment}` : ""}`;
+// src/code/binding.ts
+/**
+* The line that ties a piece of code to a decision. It is a comment beside the
+* code, so it moves with it and shows in review:
+*
+*     @decision R17 needsSecondApproval(cents, env)
+*     @decision R30 RETENTION_YEARS = years
+*
+* The first says where the code answers yes: exactly where the decision's words
+* put an amount. A leading "!" is for code that answers the other way round.
+* The second says a value is the decision's figure.
+*/
+var LINE$1 = /^\s*(?:\/\/|\/?\*+)\s*@decision\s+([A-Za-z0-9_.:-]{1,80})\s+(.+?)\s*(?:\*\/)?\s*$/;
+var words = (list) => new RegExp(`(?<![\\w.$'"])(?:${list.join("|")})(?![\\w$'"]|\\s*:)`, "g");
+var VALUE = new RegExp(`^(.+?)\\s+=\\s+(${GIVEN_WORDS.join("|")})$`);
+function bindingsIn(file, text) {
+	return text.split("\n").flatMap((l, i) => {
+		const m = LINE$1.exec(l);
+		if (!m) return [];
+		const at = {
+			file,
+			line: i + 1,
+			decision: m[1]
+		};
+		const value = VALUE.exec(m[2]);
+		if (value) return [{
+			binding: {
+				...at,
+				call: value[1],
+				given: value[2],
+				kind: "value"
+			},
+			problem: null
+		}];
+		const given = [...new Set(m[2].match(words(GIVEN_WORDS)) ?? [])];
+		const binding = {
+			...at,
+			call: m[2],
+			given: given[0] ?? "",
+			kind: "answer"
+		};
+		return [given.length === 1 ? {
+			binding,
+			problem: null
+		} : {
+			binding,
+			problem: `its @decision line has to pass one of ${GIVEN_WORDS.join(", ")}${given.length ? `, not ${given.join(" and ")}` : ""}`
+		}];
+	});
+}
+/** Whether the call is told which environment it runs in. */
+var takesEnv = (b) => words(["env"]).test(b.call);
+// src/code/run.ts
+/**
+* Runs a repository's own code on a few amounts, in a process of its own.
+*
+* The process gets no environment variables, so no token; it may read the
+* repository and nothing else, write nothing and start nothing (Node's
+* permission model, where this Node has it); and it is killed after ten
+* seconds. Node does not keep it off the network. Only ever run on code you
+* would run anyway.
+*/
+var LIMIT_MS = 1e4;
+var RUNNER = `
+import * as nodeModule from 'node:module';
+import { fileURLToPath } from 'node:url';
+const job = JSON.parse(process.argv.at(-1));
+const print = process.stdout.write.bind(process.stdout);
+const end = (r) => print('\\n' + job.mark + JSON.stringify(r) + '\\n', () => process.exit(0));
+const loaded = [];
+// TypeScript is mostly written with imports that name no extension. Node asks for one.
+if (nodeModule.registerHooks) nodeModule.registerHooks({
+  resolve(name, context, next) {
+    const seen = (r) => { if (r.url.startsWith('file:')) loaded.push(fileURLToPath(r.url)); return r; };
+    try { return seen(next(name, context)); } catch (e) {
+      if (!/^\\.\\.?\\//.test(name)) throw e;
+      const tries = [...['.ts', '.mts', '.tsx', '.js', '.mjs', '/index.ts', '/index.js'].map((x) => name + x), name.replace(/\\.js$/, '.ts')];
+      for (const t of tries) try { return seen(next(t, context)); } catch {}
+      throw e;
+    }
+  },
+});
+try {
+  const m = await import(job.url);
+  const scope = { ...(m.default && typeof m.default === 'object' ? m.default : {}), ...m };
+  delete scope.default;
+  const names = Object.keys(scope).filter((n) => /^[A-Za-z_$][\\w$]*$/.test(n));
+  const given = Object.keys(job.rows[0]);
+  const f = new Function(...given, ...names, 'return (' + job.call + ')');
+  const got = [];
+  for (const row of job.rows) {
+    const v = await f(...given.map((g) => row[g]), ...names.map((n) => scope[n]));
+    got.push(typeof v === 'boolean' || typeof v === 'number' ? v : { other: v === null ? 'null' : typeof v });
+  }
+  await end({ got, exports: names, loaded: nodeModule.registerHooks ? [...new Set(loaded)] : null });
+} catch (e) {
+  await end({ problem: String((e && e.message) || e).split('\\n')[0].slice(0, 300) });
+}
+`;
+var known = (flag) => process.allowedNodeEnvironmentFlags.has(flag);
+var TYPES_FLAG = ["--experimental-transform-types", "--experimental-strip-types"].find(known) ?? null;
+var guard$1 = (root) => {
+	const permission = ["--permission", "--experimental-permission"].find(known);
+	return permission ? [
+		permission,
+		`--allow-fs-read=${root}`,
+		`--allow-fs-read=${root}/*`
+	] : [];
+};
+/** `root` must be the real path: Node compares paths as they are on disk. */
+function runCode(root, path, call, rows, limitMs = LIMIT_MS) {
+	const mark = `contextcourt-${randomUUID()} `;
+	const job = JSON.stringify({
+		mark,
+		url: pathToFileURL(path).href,
+		call,
+		rows
+	});
+	const args = [...TYPES_FLAG ? [TYPES_FLAG] : [], ...guard$1(root)];
+	return new Promise((done) => {
+		const p = spawn(process.execPath, [
+			...args,
+			"--input-type=module",
+			"-e",
+			RUNNER,
+			"--",
+			job
+		], {
+			cwd: root,
+			env: { NODE_NO_WARNINGS: "1" },
+			stdio: [
+				"ignore",
+				"pipe",
+				"ignore"
+			]
+		});
+		const no = (problem) => done({
+			ran: null,
+			problem
+		});
+		let out = "";
+		let late = false;
+		const timer = setTimeout(() => {
+			late = true;
+			p.kill("SIGKILL");
+		}, limitMs);
+		p.stdout.on("data", (b) => {
+			out = (out + b.toString()).slice(-1e6);
+		});
+		p.on("error", () => no("Node could not be started"));
+		p.on("close", () => {
+			clearTimeout(timer);
+			const line = out.split("\n").reverse().find((l) => l.startsWith(mark));
+			if (!line) return no(late ? `it did not finish in ${limitMs / 1e3} seconds` : "it stopped without an answer");
+			const r = JSON.parse(line.slice(mark.length));
+			return r.problem ? no(r.problem) : done({
+				ran: r,
+				problem: null
+			});
+		});
+	});
+}
+// src/code/prove.ts
+/**
+* Whether code that was right still is, after a decision changed.
+*
+* For each line that ties code to a decision, the code is run on both sides of
+* every limit that decision has had. What comes back is held against the words
+* in force now, and then against the words they replaced: code that fits the
+* old words exactly is not wrong, it is out of date, and that is a different
+* thing to tell the person who wrote it.
+*
+* A result that did not come from running the code is never a pass.
+*/
+var baseOf = (id) => id.replace(/\.v\d+$/, "");
+var versionOf = (id) => Number(/\.v(\d+)$/.exec(id)?.[1] ?? 1);
+/** Every version of a decision, newest first, and the one in force. */
+function versionsOf(record, id, at) {
+	const all = record.filter((d) => baseOf(d.id) === baseOf(id)).sort((a, b) => versionOf(b.id) - versionOf(a.id));
+	return {
+		all,
+		now: all.find((d) => inForce(d, at)) ?? null
+	};
+}
+var receiptOf = (p) => `cp_${sha256(JSON.stringify([
+	p.binding.file,
+	p.binding.decision,
+	p.binding.call,
+	p.outcome,
+	p.decision,
+	p.rows,
+	p.sources,
+	p.problem
+])).slice(0, 12)}`;
+var readFor = (d, b) => {
+	const { rule, problem } = readRule$1(d);
+	if (!rule) return problem;
+	if (b.kind === "answer" && !rule.op) return "its words do not say on which side of the figure the answer changes";
+	const limit = inWords(rule.figure, b.given);
+	return typeof limit === "string" ? limit : {
+		decision: d,
+		rule,
+		limit
+	};
+};
+async function proveOne(root, found, record, at) {
+	const { binding: b } = found;
+	const { all, now } = versionsOf(record, b.decision, at);
+	const blank = {
+		binding: b,
+		outcome: "not-run",
+		decision: now && {
+			id: now.id,
+			text: now.restricted ? "(restricted)" : now.text
+		},
+		reads: null,
+		follows: null,
+		rows: [],
+		witness: null,
+		exports: [],
+		environment: null,
+		sources: {},
+		problem: null
+	};
+	const end = (p) => {
+		const proof = {
+			...blank,
+			...p
+		};
+		return {
+			...proof,
+			receipt: receiptOf(proof)
+		};
+	};
+	if (found.problem) return end({ problem: found.problem });
+	const path = resolve(root, b.file);
+	const own = { [b.file]: sha256(readFileSync(path)) };
+	if (all.length === 0) return end({
+		sources: own,
+		problem: `there is no decision ${b.decision} on record`
+	});
+	if (!now) {
+		const last = all[0];
+		return end({
+			outcome: "ended",
+			sources: own,
+			problem: last.until && inForce({ until: last.until }, at) ? `${last.id} is not in force until ${last.from}` : `${last.id} ended on ${last.until}, and nothing replaced it`
+		});
+	}
+	const current = readFor(now, b);
+	if (typeof current === "string") return end({
+		sources: own,
+		problem: `${now.id} cannot be tested: ${current}`
+	});
+	const before = all.slice(all.indexOf(now) + 1).map((d) => readFor(d, b)).filter((r) => typeof r !== "string" && r.rule.figure.kind === current.rule.figure.kind);
+	const environment = current.rule.environment;
+	if (takesEnv(b) && !environment) return end({
+		sources: own,
+		problem: `${now.id} names no environment to pass as env: write the value in quotes instead`
+	});
+	const { points, between } = b.kind === "value" ? {
+		points: [current.limit],
+		between: []
+	} : probes([current.limit, ...before.map((r) => r.limit)], b.given);
+	const { ran, problem } = await runCode(root, path, b.call, points.map((n) => ({
+		[b.given]: n,
+		env: environment
+	})));
+	if (!ran) return end({
+		sources: own,
+		problem
+	});
+	const sources = Object.fromEntries([path, ...ran.loaded ?? []].filter((f) => f.startsWith(root + sep)).map((f) => [relative(root, f).split(sep).join("/"), sha256(readFileSync(f))]).sort(([x], [y]) => x < y ? -1 : 1));
+	const kind = current.rule.figure.kind;
+	const wanted = (r, n) => b.kind === "value" ? r.limit : holds(r.rule.op, r.limit, n);
+	const rows = points.map((given, i) => {
+		const got = ran.got[i];
+		return {
+			given,
+			words: amountWords(b.kind === "value" && typeof got === "number" ? got : given, b.given, kind),
+			want: wanted(current, given),
+			got
+		};
+	});
+	const said = {
+		reads: ruleWords(current.rule, b.given, current.limit),
+		rows,
+		sources,
+		environment,
+		exports: ran.exports
+	};
+	const type = b.kind === "value" ? "number" : "boolean";
+	if (rows.some((r) => typeof r.got !== type)) return end({
+		...said,
+		problem: `it does not answer with ${b.kind === "value" ? "a number" : "true or false"}`
+	});
+	const bad = rows.filter((r) => r.got !== r.want);
+	if (bad.length === 0) return end({
+		...said,
+		outcome: "holds"
+	});
+	const old = before.find((r) => r.rule.environment === environment && rows.every((x) => x.got === wanted(r, x.given)));
+	return end({
+		...said,
+		outcome: old ? "outdated" : "wrong",
+		witness: bad.find((r) => between.includes(r.given)) ?? bad[0],
+		follows: old ? {
+			id: old.decision.id,
+			text: old.decision.text,
+			until: old.decision.until,
+			reads: ruleWords(old.rule, b.given, old.limit)
+		} : null
+	});
+}
+/** Four at a time: each is a Node of its own. */
+async function prove(dir, found, record, at) {
+	const root = realpathSync(dir);
+	const out = [];
+	let next = 0;
+	await Promise.all(Array.from({ length: Math.min(4, found.length) }, async () => {
+		while (next < found.length) {
+			const i = next++;
+			out[i] = await proveOne(root, found[i], record, at);
+		}
+	}));
+	return out;
+}
+/** 0 when all of it holds, 2 when some code breaks a decision, 3 when a person has to say, 4 when nothing was shown. */
+function exitFor(proofs) {
+	const has = (...o) => proofs.some((p) => o.includes(p.outcome));
+	return has("outdated", "wrong") ? 2 : has("ended") ? 3 : proofs.length === 0 || has("not-run") ? 4 : 0;
+}
+var yes = (v) => v === true ? "yes" : v === false ? "no" : String(v);
+var LABEL = {
+	holds: "HOLDS",
+	outdated: "OUT OF DATE",
+	wrong: "WRONG",
+	ended: "DECISION ENDED",
+	"not-run": "NOT TESTED"
+};
+function proofWords(p) {
+	const b = p.binding;
+	const lines = [`${LABEL[p.outcome].padEnd(15)}${b.file}:${b.line}  ${b.call}`];
+	const add = (s) => lines.push(`    ${s}`);
+	if (p.problem) add(`${p.problem[0].toUpperCase()}${p.problem.slice(1)}.`);
+	if (p.decision) add(`${p.decision.id} says: ${quoted(p.decision.text)}${p.reads ? ` Read as: ${p.reads}.` : ""}`);
+	if (p.follows) add(`The code still follows ${p.follows.id}, in force until ${p.follows.until ?? "it was replaced"}: ${p.follows.reads}.`);
+	const w = p.witness;
+	if (w && b.kind === "value") add(`The decision says ${amountWords(Number(w.want), b.given, "count")} ${b.given}; the code has ${yes(w.got)}.`);
+	else if (w) add(`At ${w.words} the decision's answer is ${yes(w.want)}. The code says ${yes(w.got)}.`);
+	if (p.environment && !takesEnv(b)) add(`The decision speaks for ${p.environment}; this code is not told where it runs.`);
+	if (p.rows.length) add(`${p.rows.filter((r) => r.got === r.want).length} of ${p.rows.length} amounts right. Receipt ${p.receipt}.`);
+	return lines.join("\n");
+}
+// src/code/repo.ts
+/** Finds the lines in a repository that tie code to a decision, and writes the test a change calls for. */
+var CODE = /\.(?:[cm]?[jt]s|tsx|jsx)$/;
+var OTHER = /\.(?:py|go|rb|rs|java|kt|cs|php|sql|ya?ml|json|toml|env|sh)$/;
+var LARGE = 1e6;
+var MARK$1 = "// Written by contextcourt prove.";
+/** Tracked files and new ones git does not ignore, as they are on disk. */
+function codeFiles(dir) {
+	const git = (...args) => spawnSync("git", [
+		"-C",
+		dir,
+		...args
+	], {
+		encoding: "utf8",
+		maxBuffer: 1e8
+	});
+	const top = git("rev-parse", "--show-toplevel");
+	if (top.status !== 0) throw new Error(`${dir} is not in a git repository.`);
+	const root = realpathSync(top.stdout.trim());
+	const listed = spawnSync("git", [
+		"-C",
+		root,
+		"ls-files",
+		"-co",
+		"--exclude-standard",
+		"-z"
+	], {
+		encoding: "utf8",
+		maxBuffer: 1e8
+	});
+	if (listed.status !== 0) throw new Error("git could not list the files.");
+	return {
+		root,
+		files: [...new Set(listed.stdout.split("\0"))].filter((p) => CODE.test(p) || OTHER.test(p)).sort().flatMap((path) => {
+			try {
+				const real = realpathSync(resolve(root, path));
+				if (!real.startsWith(root + sep)) return [];
+				const text = readFileSync(real, "utf8");
+				return text.length > LARGE ? [] : [{
+					path,
+					text
+				}];
+			} catch {
+				return [];
+			}
+		})
+	};
+}
+/** The repository's name for the trace: where it is pushed to, or its folder. Never a login. */
+function repoName(root) {
+	const r = spawnSync("git", [
+		"-C",
+		root,
+		"remote",
+		"get-url",
+		"origin"
+	], { encoding: "utf8" });
+	return (r.status === 0 ? /([^/:@\s]+\/[^/:@\s]+?)(?:\.git)?\/?\s*$/.exec(r.stdout) : null)?.[1] ?? basename(root);
+}
+var boundIn = (files) => files.filter((f) => CODE.test(f.path)).flatMap((f) => bindingsIn(f.path, f.text));
+var NUMBER = /(?<![\w.])\d[\d_,]*(?:\.\d+)?(?![\w.])/g;
+var stem$2 = (w) => w.toLowerCase().replace(/s$/, "");
+/**
+* Places that still have a figure a decision no longer gives, and that nothing
+* tests. A number on a line about the same thing: a place to look, not a finding.
+*/
+function oldFigures(files, found, record, at) {
+	const bound = new Set(found.map((f) => `${f.binding.file} ${f.binding.decision.replace(/\.v\d+$/, "")}`));
+	const looks = record.filter((d) => !/\.v\d+$/.test(d.id)).flatMap((d) => {
+		const { all, now } = versionsOf(record, d.id, at);
+		const figure = (x) => {
+			const { rule } = readRule$1(x);
+			if (!rule || !/^(?:usd|eur|gbp)$/.test(rule.figure.kind)) return [];
+			return [rule.figure.value, inWords(rule.figure, "cents")].filter((n) => typeof n === "number");
+		};
+		const current = new Set(now ? figure(now) : []);
+		const old = new Set(all.filter((x) => x !== now).flatMap(figure).filter((n) => !current.has(n) && n >= 10));
+		const about = new Set((/^\W*(?:only\s+)?([a-z][\w-]{3,})/i.exec(d.text) ?? []).slice(1).map(stem$2));
+		return old.size && about.size ? [{
+			id: d.id,
+			old,
+			about: [...about][0],
+			texts: all.map((x) => x.text)
+		}] : [];
+	});
+	return files.flatMap((f) => f.text.startsWith(MARK$1) ? [] : looks.flatMap((l) => {
+		if (bound.has(`${f.path} ${l.id}`)) return [];
+		if (!`${f.path} ${f.text}`.toLowerCase().includes(l.about)) return [];
+		return f.text.split("\n").flatMap((line, i) => {
+			if (l.texts.some((t) => line.includes(t))) return [];
+			const figure = line.match(NUMBER)?.find((n) => l.old.has(Number(n.replace(/[_,]/g, ""))));
+			return figure ? [{
+				file: f.path,
+				line: i + 1,
+				decision: l.id,
+				figure
+			}] : [];
+		});
+	}));
+}
+/** A test for `node --test` that fails on the code as it is and passes once it does what the decision says. */
+function testFor(p, from) {
+	const { binding: b } = p;
+	const names = p.exports.filter((n) => new RegExp(`(?<![\\w.$])${n.replace(/\$/g, "\\$")}(?![\\w$])`).test(b.call));
+	const env = takesEnv(b);
+	const row = (r) => `  [${JSON.stringify(r.words)}, ${r.given}, ${JSON.stringify(r.want)}],`;
+	return [
+		`${MARK$1} Change the decision, not this file.`,
+		`// ${p.decision.id}: ${quoted(p.decision.text)}`,
+		`import assert from 'node:assert/strict';`,
+		`import { test } from 'node:test';`,
+		`import { ${names.join(", ")} } from ${JSON.stringify(from)};`,
+		"",
+		...env ? [`const env = ${JSON.stringify(p.environment)};`] : [],
+		"for (const [amount, given, expected] of [",
+		...p.rows.map(row),
+		"])",
+		b.kind === "value" ? `  test(\`${p.decision.id}: the value is \${given} ${b.given}\`, () => assert.equal(${b.call}, expected));` : `  test(\`${p.decision.id} at \${amount}\`, () => {\n    const ${b.given} = given;\n    assert.equal(${b.call}, expected);\n  });`,
+		""
+	].join("\n");
+}
+/** One test file for each piece of code that breaks its decision. Never writes over a file it did not write. */
+function writeTests(root, dir, proofs) {
+	const into = resolve(dir);
+	const taken = /* @__PURE__ */ new Set();
+	return proofs.filter((p) => p.outcome === "outdated" || p.outcome === "wrong").map((p) => {
+		const base = `${p.binding.decision}-${basename(p.binding.file).replace(/\.\w+$/, "")}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+		let name = base;
+		for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+		taken.add(name);
+		const path = resolve(into, `${name}.test.mjs`);
+		if (existsSync(path) && !readFileSync(path, "utf8").startsWith(MARK$1)) throw new Error(`${path} is there already and was not written by prove, so it was left alone.`);
+		const from = relative(dirname(path), resolve(root, p.binding.file)).split(sep).join("/");
+		mkdirSync(into, { recursive: true });
+		writeFileSync(path, testFor(p, from.startsWith(".") ? from : `./${from}`));
+		return {
+			path,
+			run: `node ${TYPES_FLAG && /ts$/.test(p.binding.file) ? `${TYPES_FLAG} ` : ""}--test ${relative(process.cwd(), path) || path}`
+		};
+	});
+}
+// src/meko/clerk.ts
+/**
+* The clerk: keeps the record in Meko so that Meko alone is enough.
+*
+* Each decision is a memory, which is how the judge and every other agent on
+* the datapack finds it. The manifest, an artifact named by its content, says
+* word for word what the record is, and each version of it names the version
+* before: a chain that shows what the record said on any past day and who has
+* been changing it since. The clerk's own turns point to every version.
+*
+* A change touches only what changed. A decision that is new is added, one that
+* was ended or reworded has its memory updated so an agent reading the memory
+* alone is not misled, and one that left the record is marked so. Nothing is
+* deleted.
+*/
+var MANIFEST_FORMAT = 2;
+var manifestSchema = object({
+	kind: literal("contextcourt-record"),
+	format: literal(MANIFEST_FORMAT),
+	datapack_id: string(),
+	number: number().int().positive(),
+	/** The hash of the version before this one. */
+	previous: string().nullable(),
+	filed_at: string(),
+	decisions: array(object({
+		id: string().min(1),
+		text: string(),
+		source: _enum([
+			"confluence",
+			"jira",
+			"manual"
+		]),
+		stale: boolean().optional(),
+		restricted: boolean().optional(),
+		from: string().optional(),
+		until: string().optional(),
+		cite: string().optional(),
+		memory_id: string().nullable()
+	}))
+});
+var RECORD_CONVERSATION = {
+	agent: AGENTS$1.clerk,
+	key: "record",
+	title: "ContextCourt record"
+};
+var openRecordConversation = (meko, datapackId) => openConversation(meko, {
+	datapackId,
+	...RECORD_CONVERSATION
+});
+/** The versions the clerk's turns name, oldest first. */
+var versionsNamed = (turns) => turns.flatMap(({ metadata: m }) => m.kind === "record" && typeof m.manifest === "string" && typeof m.number === "number" ? [{
+	hash: m.manifest,
+	number: m.number
+}] : []);
+var newest = (versions) => versions.reduce((best, v) => !best || v.number >= best.number ? v : best, null);
+async function openManifest(meko, a) {
+	const file = await getArtifact(meko, {
+		...a,
+		agent: AGENTS$1.clerk
+	});
+	if (file.text === null) return {
+		record: null,
+		problem: file.problem
+	};
+	let m;
+	try {
+		m = manifestSchema.parse(JSON.parse(file.text));
+	} catch {
+		return {
+			record: null,
+			problem: "it is not a record manifest"
+		};
+	}
+	if (m.datapack_id !== a.datapackId) return {
+		record: null,
+		problem: `it was filed for another datapack (${m.datapack_id})`
+	};
+	return {
+		record: {
+			hash: a.hash,
+			number: m.number,
+			previous: m.previous,
+			filedAt: m.filed_at,
+			decisions: m.decisions.map(({ memory_id: _, ...d }) => tidyDecision(d)),
+			memoryIds: new Map(m.decisions.flatMap((d) => d.memory_id ? [[d.id, d.memory_id]] : []))
+		},
+		problem: null
+	};
+}
+/** The record as it now stands on the datapack, or the version named. Null when none was ever filed. */
+async function readRecord(meko, datapackId, hash) {
+	return readFrom(meko, datapackId, await openRecordConversation(meko, datapackId), hash);
+}
+async function readFrom(meko, datapackId, conversation, hash) {
+	const wanted = hash ?? newest(versionsNamed(await readTurns(meko, {
+		datapackId,
+		agent: AGENTS$1.clerk,
+		conversation
+	})))?.hash;
+	if (!wanted) return null;
+	const { record, problem } = await openManifest(meko, {
+		datapackId,
+		conversation,
+		hash: wanted
+	});
+	if (!record) throw new MekoError(`The record's manifest ${wanted.slice(0, 12)} cannot be used: ${problem}.`, "record_unreadable");
+	return record;
+}
+/**
+* Every version of the record, newest first, and everything wrong with the
+* chain: a version that is gone or was changed, one that does not name the
+* version before it, or two that both follow the same one.
+*/
+async function recordVersions(meko, datapackId, conversation) {
+	const conv = conversation ?? await openRecordConversation(meko, datapackId);
+	const named = versionsNamed(await readTurns(meko, {
+		datapackId,
+		agent: AGENTS$1.clerk,
+		conversation: conv
+	})).sort((a, b) => b.number - a.number);
+	const versions = [];
+	const problems = [];
+	const seen = /* @__PURE__ */ new Map();
+	for (const v of named) {
+		const twin = seen.get(v.number);
+		if (twin === v.hash) continue;
+		if (twin) problems.push(`two different versions are numbered ${v.number} (${twin.slice(0, 12)} and ${v.hash.slice(0, 12)}): two changes were made at once, and only one is in force`);
+		seen.set(v.number, v.hash);
+		const { record, problem } = await openManifest(meko, {
+			datapackId,
+			conversation: conv,
+			hash: v.hash
+		});
+		if (!record) {
+			problems.push(`version ${v.number} (${v.hash.slice(0, 12)}): ${problem}`);
+			continue;
+		}
+		if (record.number !== v.number) problems.push(`version ${v.number} (${v.hash.slice(0, 12)}) calls itself version ${record.number}`);
+		versions.push(record);
+	}
+	for (const v of versions) {
+		const before = seen.get(v.number - 1) ?? null;
+		if (v.previous !== before && !(v.number === 1 && v.previous === null)) problems.push(`version ${v.number} says it follows ${v.previous?.slice(0, 12) ?? "nothing"}, but version ${v.number - 1} is ${before?.slice(0, 12) ?? "not named by the clerk"}`);
+	}
+	return {
+		versions,
+		problems
+	};
+}
+var offTheRecord = (d, day) => `[off the record since ${day}: decision ${d.id}] ${d.text}`;
+var isOffTheRecord = (memory, id) => /^\[off the record since \d{4}-\d{2}-\d{2}: decision ([^\]]+)\] /.exec(memory)?.[1] === id;
+/** Put this record on file: the same record is left as it is, a changed one becomes the next version. */
+async function putOnRecord(meko, datapackId, decisions, now) {
+	const conversation = await openRecordConversation(meko, datapackId);
+	const where = {
+		datapackId,
+		agent: AGENTS$1.clerk,
+		conversation
+	};
+	const wanted = decisions.map(safeDecision).sort((a, b) => byCodePoint$1(a.id, b.id));
+	let current = null;
+	try {
+		current = await readFrom(meko, datapackId, conversation);
+	} catch (e) {
+		if (!(e instanceof MekoError && e.code === "record_unreadable")) throw e;
+	}
+	const before = new Map(current?.decisions.map((d) => [d.id, d]));
+	const ids = new Set(wanted.map((d) => d.id));
+	const added = wanted.filter((d) => !before.has(d.id));
+	const changed = wanted.filter((d) => before.has(d.id) && !sameDecision(before.get(d.id), d));
+	const removed = (current?.decisions ?? []).filter((d) => !ids.has(d.id));
+	if (current && added.length + changed.length + removed.length === 0) return {
+		...current,
+		alreadyOnFile: true,
+		added: [],
+		changed: [],
+		removed: []
+	};
+	const memoryIds = new Map(current?.memoryIds);
+	const update = async (id, text) => {
+		const memoryId = memoryIds.get(id);
+		if (!memoryId) return false;
+		try {
+			await meko.call("memory_update", {
+				memory_id: memoryId,
+				text,
+				datapack_id: datapackId,
+				agent_id: AGENTS$1.clerk,
+				conversation_id: conversation
+			});
+			return true;
+		} catch (e) {
+			if (e instanceof MekoError && e.code === "not_found") return false;
+			throw e;
+		}
+	};
+	const already = added.length > 0 ? await memoriesOn(meko, datapackId, false) : null;
+	const add = async (d) => {
+		const kept = already && writtenBy(already, AGENTS$1.clerk, decisionMemoryText(d));
+		const id = (kept && already.texts.get(kept) === decisionMemoryText(d) ? kept : null) ?? firstId(await meko.call("memory_add", {
+			text: decisionMemoryText(d),
+			datapack_id: datapackId,
+			agent_id: AGENTS$1.clerk,
+			conversation_id: conversation,
+			metadata: JSON.stringify({
+				kind: "decision",
+				decision_id: d.id,
+				source: d.source,
+				stale: !!d.stale,
+				restricted: !!d.restricted,
+				...d.from !== void 0 || d.until !== void 0 ? {
+					from: d.from ?? null,
+					until: d.until ?? null,
+					...d.cite ? { cite: d.cite } : {}
+				} : {}
+			})
+		}));
+		if (id) memoryIds.set(d.id, id);
+		else memoryIds.delete(d.id);
+	};
+	for (const d of added) await add(d);
+	for (const d of changed) if (!await update(d.id, decisionMemoryText(d))) await add(d);
+	const day = now.toISOString().slice(0, 10);
+	for (const d of removed) {
+		await update(d.id, offTheRecord(d, day));
+		memoryIds.delete(d.id);
+	}
+	const manifest = {
+		kind: "contextcourt-record",
+		format: MANIFEST_FORMAT,
+		datapack_id: datapackId,
+		number: (current?.number ?? 0) + 1,
+		previous: current?.hash ?? null,
+		filed_at: now.toISOString(),
+		decisions: wanted.map((d) => ({
+			...d,
+			memory_id: memoryIds.get(d.id) ?? null
+		}))
+	};
+	const hash = await putArtifact(meko, {
+		...where,
+		filename: "contextcourt-record.json",
+		text: JSON.stringify(manifest, null, 2)
+	});
+	const list = (xs) => xs.map((d) => d.id);
+	await saveTurn(meko, where, {
+		input: `Put a record of ${wanted.length} decisions on file.`,
+		output: `Version ${manifest.number} of the record filed (manifest ${hash.slice(0, 12)}): ${added.length} added, ${changed.length} changed, ${removed.length} taken off.`,
+		reasoning: "Each decision is saved word for word, so the judge quotes it exactly. The manifest is filed last, is named by its content and names the version before it, so anyone can see what the record said on any day.",
+		plan: [
+			...added.length ? ["memory_add each new decision"] : [],
+			...changed.length + removed.length ? ["memory_update each decision that changed"] : [],
+			"artifact_put the record manifest"
+		],
+		metadata: {
+			kind: "record",
+			manifest: hash,
+			number: manifest.number,
+			previous: manifest.previous,
+			decisions: wanted.length,
+			added: list(added),
+			changed: list(changed),
+			removed: list(removed)
+		},
+		seed: `record:${hash}`
+	});
+	return {
+		hash,
+		number: manifest.number,
+		previous: manifest.previous,
+		filedAt: manifest.filed_at,
+		decisions: wanted,
+		memoryIds,
+		alreadyOnFile: false,
+		added: list(added),
+		changed: list(changed),
+		removed: list(removed)
+	};
+}
+// src/meko/codeProof.ts
+var conversationFor = (meko, datapackId, repo) => openConversation(meko, {
+	datapackId,
+	agent: AGENTS$1.auditor,
+	key: `code-${sha256(repo).slice(0, 16)}`,
+	title: `Code in ${repo}`
+});
+/** One piece of code under one decision, whichever version is in force and wherever the line stands. */
+var about = (p) => `${p.binding.file} ${p.binding.decision.replace(/\.v\d+$/, "")} ${p.binding.call}`;
+/** Files each result that differs from the last one on file for the same code. Returns how many were new. */
+async function fileProofs(meko, datapackId, repo, proofs) {
+	const where = {
+		datapackId,
+		agent: AGENTS$1.auditor,
+		conversation: await conversationFor(meko, datapackId, repo)
+	};
+	const before = (await readTurns(meko, where)).filter((t) => t.metadata.kind === "code_proof");
+	let filed = 0;
+	for (const p of proofs) {
+		const earlier = before.filter((t) => t.metadata.about === about(p));
+		if (earlier.at(-1)?.metadata.receipt === p.receipt) continue;
+		const hash = await putArtifact(meko, {
+			...where,
+			filename: `${p.receipt}.json`,
+			text: JSON.stringify(p, null, 2)
+		});
+		await saveTurn(meko, where, {
+			input: `Run ${p.binding.file} against decision ${p.binding.decision}.`,
+			output: `${p.outcome}${p.follows ? `: it still follows ${p.follows.id}` : ""}. Receipt ${p.receipt}.`,
+			reasoning: "The code was run on both sides of every limit the decision has had. The result holds only for the files named in it, by their hashes.",
+			plan: [
+				"read the decision",
+				"run the code on the amounts",
+				"artifact_put the result"
+			],
+			metadata: {
+				kind: "code_proof",
+				about: about(p),
+				file: p.binding.file,
+				decision: p.decision?.id ?? p.binding.decision,
+				outcome: p.outcome,
+				follows: p.follows?.id ?? null,
+				receipt: p.receipt,
+				artifact_hash: hash
+			},
+			seed: `code:${sha256(about(p)).slice(0, 16)}:${earlier.length}:${p.receipt}`
+		});
+		filed++;
+	}
+	return filed;
+}
+/** Everything on file about a repository's code, oldest first, each checked against its stored result. */
+async function proofHistory(meko, datapackId, repo) {
+	const agent = AGENTS$1.auditor;
+	const conversation = await conversationFor(meko, datapackId, repo);
+	const turns = (await readTurns(meko, {
+		datapackId,
+		agent,
+		conversation
+	})).filter((t) => t.metadata.kind === "code_proof");
+	const out = [];
+	for (const { metadata: m, createdAt } of turns) {
+		const got = await getArtifact(meko, {
+			datapackId,
+			agent,
+			conversation,
+			hash: String(m.artifact_hash)
+		});
+		let found = false;
+		if (got.text !== null) {
+			const p = JSON.parse(got.text);
+			found = p.receipt === m.receipt && p.outcome === m.outcome;
+		}
+		out.push({
+			at: createdAt,
+			file: String(m.file),
+			decision: String(m.decision),
+			outcome: m.outcome,
+			follows: typeof m.follows === "string" ? m.follows : null,
+			receipt: String(m.receipt),
+			found
+		});
+	}
+	return out;
 }
 // src/core/contradiction.ts
 /**
@@ -10369,10 +11182,70 @@ function wayThrough(input) {
 	}
 	return null;
 }
+var WAIT_MS = 3e3;
+var LOOK_EVERY_MS = 100;
+var roundOf = (t) => Number(t.metadata.round ?? 0);
+/** `work` gets true when an earlier holder may have done some of it. */
+async function once(meko, at, work) {
+	const me = randomUUID();
+	const now = at.now ?? Date.now;
+	const conversation = await openConversation(meko, {
+		...at,
+		key: `once-${at.key}`,
+		title: "Claims, so that one thing is saved once"
+	});
+	const where = {
+		...at,
+		conversation
+	};
+	const note = (kind, round, extra, output) => saveTurn(meko, where, {
+		input: "Save this once.",
+		output,
+		reasoning: "Several processes may set out to save the same thing at once. Meko keeps one claim.",
+		plan: ["save the claim", "read back whose claim was kept"],
+		metadata: {
+			kind,
+			key: at.key,
+			round,
+			...extra
+		},
+		seed: `once:${at.key}:${kind}:${round}`
+	});
+	const stopAt = performance.now() + (at.waitMs ?? WAIT_MS);
+	for (;;) {
+		const turns = await readTurns(meko, where);
+		const done = turns.find((t) => t.metadata.kind === "claim-done");
+		if (done) return {
+			value: asJson(done.metadata.value),
+			mine: false
+		};
+		const last = turns.filter((t) => t.metadata.kind === "claim").reduce((a, b) => !a || roundOf(b) > roundOf(a) ? b : a, null);
+		if (last?.metadata.by === me) {
+			const round = roundOf(last);
+			let value;
+			try {
+				value = await work(round > 1);
+			} catch (e) {
+				if (e instanceof MekoError) await note("claim-failed", round, {}, "It could not be saved.").catch(() => {});
+				throw e;
+			}
+			await note("claim-done", round, { value }, "Saved.");
+			return {
+				value,
+				mine: true
+			};
+		}
+		if (!last || turns.some((t) => t.metadata.kind === "claim-failed" && roundOf(t) === roundOf(last)) || now() - Date.parse(last.createdAt) >= (at.leaseMs ?? 12e4)) await note("claim", last ? roundOf(last) + 1 : 1, { by: me }, "Claimed.");
+		else if (performance.now() >= stopAt) return {
+			value: null,
+			mine: false
+		};
+		else await new Promise((r) => setTimeout(r, LOOK_EVERY_MS));
+	}
+}
 // src/meko/auditor.ts
 async function fileRuling(meko, datapackId, r) {
 	const { result, receipt } = r.trial;
-	const { prior } = r;
 	const agent = AGENTS$1.auditor;
 	const steps = [];
 	const say = (action, detail) => steps.push({
@@ -10392,35 +11265,74 @@ async function fileRuling(meko, datapackId, r) {
 		conversation_id: conversation
 	};
 	const conflict = result.verdict === "STOP" || result.verdict === "REVIEW";
-	const remembered = r.remember && conflict && !prior;
+	const share = async (id) => {
+		try {
+			const pr = await meko.call("memory_promote", {
+				...base,
+				memory_ids: [id]
+			});
+			const done = [...strings(pr?.inserted_ids), ...strings(pr?.updated_ids)].includes(id);
+			if (done) say("promoted it to the datapack's shared knowledge (memory_promote)", "Everyone on the datapack now finds it, not only this account's agents.");
+			else say("asked Meko to promote it (memory_promote)", `Meko did not promote it (not found: ${strings(pr?.not_found_ids).join(", ") || "none"}). It stays a memory this account's agents find.`);
+			return done;
+		} catch (e) {
+			if (!(e instanceof MekoError)) throw e;
+			say("could not promote it (memory_promote)", `Meko answered ${e.code}. It stays a memory this account's agents find.`);
+			return false;
+		}
+	};
+	let { prior } = r;
+	let remembered = false;
+	let pending = false;
 	let rulingMemoryId = null;
 	let promoted = false;
-	if (remembered) {
-		rulingMemoryId = firstId(await meko.call("memory_add", {
-			...base,
-			text: `[ruling ${receipt} ${result.verdict}] ${r.sentence}`,
-			metadata: JSON.stringify({
-				kind: "ruling",
-				receipt,
-				plan_id: r.planId,
-				verdict: result.verdict
-			})
-		}));
-		say("remembered the ruling (memory_add)", `Receipt ${receipt}.`);
-	}
-	const toShare = rulingMemoryId ?? (prior?.source === "memory" ? prior.memoryId : null);
-	if (r.remember && result.verdict === "STOP" && toShare) try {
-		const pr = await meko.call("memory_promote", {
-			...base,
-			memory_ids: [toShare]
+	if (r.remember && conflict && !prior) {
+		const says = `${result.verdict}] ${r.sentence}`;
+		const saved = await once(meko, {
+			datapackId,
+			agent,
+			key: `ruling-${sha256(says)}`,
+			leaseMs: r.leaseMs
+		}, async (again) => {
+			const found = again ? await savedRuling(meko, datapackId, says) : null;
+			let id = found?.memoryId ?? null;
+			if (!found) {
+				id = firstId(await meko.call("memory_add", {
+					...base,
+					text: `[ruling ${receipt} ${says}`,
+					metadata: JSON.stringify({
+						kind: "ruling",
+						receipt,
+						plan_id: r.planId,
+						verdict: result.verdict
+					})
+				}));
+				remembered = true;
+				say("remembered the ruling (memory_add)", `Receipt ${receipt}.`);
+			}
+			const shared = found?.source === "knowledge_base" || result.verdict === "STOP" && !!id && await share(id);
+			return {
+				receipt: found?.receipt ?? receipt,
+				memory_id: id,
+				shared
+			};
 		});
-		promoted = [...strings(pr?.inserted_ids), ...strings(pr?.updated_ids)].includes(toShare);
-		if (promoted) say("promoted it to the datapack's shared knowledge (memory_promote)", "Everyone on the datapack now finds it, not only this account's agents.");
-		else say("asked Meko to promote it (memory_promote)", `Meko did not promote it (not found: ${strings(pr?.not_found_ids).join(", ") || "none"}). It stays a memory this account's agents find.`);
-	} catch (e) {
-		if (!(e instanceof MekoError)) throw e;
-		say("could not promote it (memory_promote)", `Meko answered ${e.code}. It stays a memory this account's agents find.`);
-	}
+		const memoryId = nonEmpty(saved.value?.memory_id);
+		if (!saved.value) {
+			pending = true;
+			say("left the ruling to be saved", "Another check set out to save the same ruling and has not finished. `resume` saves it if that check died.");
+		} else if (remembered) {
+			rulingMemoryId = memoryId;
+			promoted = saved.value.shared === true;
+		} else if (memoryId) {
+			prior = {
+				memoryId,
+				receipt: String(saved.value.receipt),
+				source: saved.value.shared ? "knowledge_base" : "memory"
+			};
+			say("found the ruling already saved", `Another check saved it as ${prior.receipt}.`);
+		}
+	} else if (r.remember && result.verdict === "STOP" && prior?.source === "memory") promoted = await share(prior.memoryId);
 	const caseFile = await buildCaseFile(r);
 	let artifactHash = null;
 	try {
@@ -10444,7 +11356,7 @@ async function fileRuling(meko, datapackId, r) {
 		conversation
 	}, {
 		input: `Verdict ${result.verdict} on plan ${r.planId}, receipt ${receipt}.`,
-		output: prior ? "Already ruled; receipt stored for this plan." : rulingMemoryId ? promoted ? "Ruling saved and promoted to the datapack's shared knowledge." : "Ruling saved as a memory." : remembered ? "Ruling sent, but Meko returned no memory id." : conflict ? "Filed, not shared: the record has changed since this ruling." : "Nothing to remember: no conflict.",
+		output: pending ? "Filed. Another check is saving the ruling." : prior ? "Already ruled; receipt stored for this plan." : rulingMemoryId ? promoted ? "Ruling saved and promoted to the datapack's shared knowledge." : "Ruling saved as a memory." : remembered ? "Ruling sent, but Meko returned no memory id." : conflict ? "Filed, not shared: the record has changed since this ruling." : "Nothing to remember: no conflict.",
 		reasoning: "Only STOP and REVIEW become rulings; a CLEAR or UNCHECKED plan teaches the next agent nothing. A STOP is promoted so everyone on the datapack finds it.",
 		plan: remembered ? result.verdict === "STOP" ? [
 			"memory_add the ruling",
@@ -10460,9 +11372,10 @@ async function fileRuling(meko, datapackId, r) {
 			ruling_memory_id: rulingMemoryId ?? same?.memoryId ?? null,
 			promoted: shared,
 			artifact_hash: artifactHash,
+			...pending ? { ruling_pending: true } : {},
 			...r.resumedFrom ? { resumed_from: r.resumedFrom } : {}
 		},
-		seed: `audit:${r.planId}:${receipt}:${r.recordVersion.slice(0, 16)}:${artifactHash ? "filed" : "unfiled"}:${shared ? "shared" : "own"}`
+		seed: `audit:${r.planId}:${receipt}:${r.recordVersion.slice(0, 16)}:${artifactHash ? "filed" : "unfiled"}:${shared ? "shared" : pending ? "pending" : "own"}`
 	});
 	return {
 		conversation,
@@ -10473,6 +11386,21 @@ async function fileRuling(meko, datapackId, r) {
 		butFor: caseFile.but_for,
 		steps
 	};
+}
+/** The auditor's memory of a ruling with this verdict and reason, saved by a check that then died. */
+async function savedRuling(meko, datapackId, says) {
+	for (const source of ["knowledge_base", "memory"]) {
+		const m = await memoriesOn(meko, datapackId, source === "knowledge_base");
+		for (const [memoryId, text] of m.texts) {
+			const receipt = /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
+			if (receipt && m.writers.get(memoryId) === AGENTS$1.auditor && text === `[ruling ${receipt} ${says}`) return {
+				memoryId,
+				receipt,
+				source
+			};
+		}
+	}
+	return null;
 }
 // src/meko/court.ts
 /**
@@ -11045,9 +11973,9 @@ async function openRecord(o) {
 		record
 	};
 }
-/** Checks under way, by server. Two of one plan at once would each find no ruling yet, and both would file one. */
+/** Checks under way, by server: work this process need not do twice. Between processes, once.ts sees to it. */
 var underWay = /* @__PURE__ */ new WeakMap();
-/** The same plan, asked twice at the same moment, is one check with one ruling. Holds within this process. */
+/** The same plan, asked twice at the same moment, is one check with one ruling. */
 function checkOnePlan(o, plan) {
 	const running = underWay.get(o.meko) ?? /* @__PURE__ */ new Map();
 	underWay.set(o.meko, running);
@@ -12055,7 +12983,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.21.0"
+				version: "0.22.0"
 			}
 		});
 		case "ping": return reply({});
@@ -12091,7 +13019,7 @@ async function answerMcp(o, message) {
 // src/meko/resume.ts
 /** A check younger than this may still be running. The hook gives up after 20 seconds. */
 var IDLE_MS = 12e4;
-/** The checks whose trace stops before the auditor filed the case, oldest first. */
+/** The checks whose trace stops before the auditor filed the case and its ruling was saved, oldest first. */
 function unfinished(turns) {
 	const planOf = (t) => String(t.metadata.plan_id ?? "");
 	const key = (t) => `${t.createdAt} ${planOf(t)}`;
@@ -12099,7 +13027,7 @@ function unfinished(turns) {
 	return [...turns.plans.filter((t) => !ruled.has(planOf(t))).map((turn) => ({
 		from: "submitted",
 		turn
-	})), ...turns.judged.filter((t) => t.metadata.kind === "plan_check" && !turns.audited.some((a) => sameCase(a, t) && nonEmpty(a.metadata.artifact_hash))).map((turn) => ({
+	})), ...turns.judged.filter((t) => t.metadata.kind === "plan_check" && !turns.audited.some((a) => sameCase(a, t) && nonEmpty(a.metadata.artifact_hash) && !a.metadata.ruling_pending)).map((turn) => ({
 		from: "ruled",
 		turn
 	}))].sort((a, b) => byCodePoint$1(key(a.turn), key(b.turn)));
@@ -12111,7 +13039,8 @@ function unfinished(turns) {
 async function resumeChecks(o, opts = {}) {
 	const { datapackId, record } = await openRecord(o);
 	const turns = await readCourtTurns(o.meko, datapackId);
-	const before = Date.now() - (opts.idleMs ?? IDLE_MS);
+	const idleMs = opts.idleMs ?? IDLE_MS;
+	const before = Date.now() - idleMs;
 	const all = unfinished(turns);
 	const open = all.filter((u) => !(Date.parse(u.turn.createdAt) > before));
 	opts.waiting?.(all.length - open.length);
@@ -12124,7 +13053,7 @@ async function resumeChecks(o, opts = {}) {
 			author: from === "submitted" ? turn.agent : String(turn.metadata.author ?? ""),
 			from
 		};
-		const done = from === "submitted" ? await ruleNow(o, turn, record, base) : await fileNow(o, datapackId, turn, turns, versions, record.hash, base);
+		const done = from === "submitted" ? await ruleNow(o, turn, record, base) : await fileNow(o, datapackId, turn, turns, versions, record.hash, base, idleMs);
 		out.push(typeof done === "string" ? {
 			...base,
 			verdict: null,
@@ -12175,7 +13104,7 @@ async function ruleNow(o, turn, record, c) {
 		sentence: rulingSentence(d)
 	};
 }
-async function fileNow(o, datapackId, judged, turns, versions, head, c) {
+async function fileNow(o, datapackId, judged, turns, versions, head, c, leaseMs) {
 	const j = judged.metadata;
 	const version = versions.find((v) => v.hash === j.record_version);
 	if (!version) return "the version of the record it was ruled on cannot be read";
@@ -12213,7 +13142,8 @@ async function fileNow(o, datapackId, judged, turns, versions, head, c) {
 		judgeTurn: judged,
 		prior,
 		remember,
-		resumedFrom: "ruled"
+		resumedFrom: "ruled",
+		leaseMs
 	});
 	return {
 		verdict,
@@ -13535,6 +14465,14 @@ ${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0
 *   init [dir]                  add the hook and the workflow to a repository; never writes over anything
 *   hook                        Claude Code PreToolUse hook (event on stdin): stops an edit or a command that breaks a rule
 *
+* On a repository and its decisions. Runs the repository's own code, so only where you would run its tests:
+*
+*   prove [dir] [--decisions file.json] [--if ID=words] [--write-test dir] [--json]
+*                               run the code that carries an @decision line on both sides of the limit; exit 2 when it
+*                               breaks the decision, 3 when the decision ended, 4 when nothing was shown. Without
+*                               --decisions it reads the shared record, and files the result there
+*   prove [dir] --history       what is on file in Meko about this repository's code
+*
 * On a shared record. Needs MEKO_MCP_URL and MEKO_TOKEN; the datapack is MEKO_DATAPACK, or contextcourt-decisions.
 *
 *   scan [dir] --record         also put those rules on the shared record, beside the decisions already there
@@ -13643,8 +14581,69 @@ async function recordRules(dir) {
 	if (rules.length < read.length) say(`${read.length - rules.length} left out: each speaks for one folder only, or is a kind the check on the record cannot settle.`);
 	return 0;
 }
+var historyWords = (h) => h.map((e) => `${e.at.slice(0, 16).replace("T", " ")}  ${e.decision.padEnd(8)} ${e.outcome.padEnd(8)} ${e.file}  ${e.receipt}` + (e.follows ? `  still follows ${e.follows}` : "") + (e.found ? "" : "  (its stored result is missing or does not match)")).join("\n") || "Nothing on file about this repository yet.";
+async function proveCode(args) {
+	const o = options(args, [
+		"decisions",
+		"if",
+		"write-test"
+	], ["json", "history"]);
+	const { root, files } = codeFiles(o.dir);
+	const repo = repoName(root);
+	const meko = o.decisions === void 0 ? mekoFromEnv() : null;
+	if (!meko && o.decisions === void 0) throw new Error("Name the decisions: --decisions file.json. Or set MEKO_MCP_URL and MEKO_TOKEN to use the shared record.");
+	if (o.history) {
+		if (!meko) throw new Error("--history reads Meko: set MEKO_MCP_URL and MEKO_TOKEN, without --decisions.");
+		const { id } = await openDatapack(meko, process.env.MEKO_DATAPACK?.trim() || "contextcourt-decisions");
+		say(historyWords(await proofHistory(meko, id, repo)));
+		return 0;
+	}
+	let datapackId = "";
+	let record;
+	if (meko) {
+		({id: datapackId} = await openDatapack(meko, process.env.MEKO_DATAPACK?.trim() || "contextcourt-decisions"));
+		record = (await readRecord(meko, datapackId))?.decisions ?? [];
+	} else record = recordFile.parse(JSON.parse(readFileSync(String(o.decisions), "utf8")));
+	const now = /* @__PURE__ */ new Date();
+	if (o.if !== void 0) {
+		const m = /^([^=\s]+)=(.+)$/s.exec(String(o.if));
+		if (!m) throw new Error("Use: --if \"R17=the new words\"");
+		record = amendRecord(record, {
+			kind: "amend",
+			id: m[1],
+			text: m[2]
+		}, now);
+	}
+	const at = now.toISOString().slice(0, 10);
+	const found = boundIn(files);
+	const proofs = await prove(root, found, record, at);
+	const old = oldFigures(files, found, record, at);
+	const code = exitFor(proofs);
+	const tests = o["write-test"] === void 0 ? [] : writeTests(root, String(o["write-test"]), proofs);
+	const filed = meko && o.if === void 0 ? await fileProofs(meko, datapackId, repo, proofs) : 0;
+	if (o.json) {
+		say(JSON.stringify({
+			repo,
+			exit: code,
+			proofs,
+			untested: old,
+			tests,
+			filed
+		}, null, 2));
+		return code;
+	}
+	if (o.if !== void 0) say("If the decision changed to these words. Nothing was changed.\n");
+	for (const p of proofs) say(`${proofWords(p)}\n`);
+	if (!proofs.length) say("No code here is tied to a decision. Put a line like this above a function:\n  // @decision R17 needsApproval(cents, env)\n");
+	for (const m of old.slice(0, 20)) say(`Not tested, but still has the old figure of ${m.decision}: ${m.file}:${m.line} (${m.figure})`);
+	if (old.length > 20) say(`And ${old.length - 20} more places.`);
+	for (const t of tests) say(`Wrote ${t.path}\n  ${t.run}`);
+	if (filed) say(`${many(filed, "result")} filed in Meko.`);
+	return code;
+}
 async function main() {
 	const [command, ...args] = process.argv.slice(2);
+	if (command === "prove") return proveCode(args);
 	if (command === "scan" || command === "guard" || command === "init") return onRepo(command, args);
 	let event;
 	if (command === "hook") {
@@ -13763,6 +14762,7 @@ async function main() {
 			});
 			const { datapackId } = await openRecord(o);
 			say(retrialWords(await changeRecord(meko, datapackId, change, { record: command === "change" })));
+			if (command === "change") say("Code tied to a decision was not run. To do that: contextcourt prove");
 			return 0;
 		}
 		case "recall": {
@@ -13795,7 +14795,7 @@ async function main() {
 			}
 			return 0;
 		default:
-			process.stderr.write("On any git repository, with nothing to set up:\n  contextcourt scan [dir]                 which of your written rules past changes broke\n  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\nOn a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n");
+			process.stderr.write("On any git repository, with nothing to set up:\n  contextcourt scan [dir]                 which of your written rules past changes broke\n  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\n  contextcourt prove [dir] --decisions f  run the code tied to a decision, and say whether it still follows it\nOn a shared record in Meko: prove, record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n");
 			return command === void 0 || command === "help" || command === "--help" ? 0 : 1;
 	}
 }

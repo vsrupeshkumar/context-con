@@ -8,6 +8,14 @@
  *   init [dir]                  add the hook and the workflow to a repository; never writes over anything
  *   hook                        Claude Code PreToolUse hook (event on stdin): stops an edit or a command that breaks a rule
  *
+ * On a repository and its decisions. Runs the repository's own code, so only where you would run its tests:
+ *
+ *   prove [dir] [--decisions file.json] [--if ID=words] [--write-test dir] [--json]
+ *                               run the code that carries an @decision line on both sides of the limit; exit 2 when it
+ *                               breaks the decision, 3 when the decision ended, 4 when nothing was shown. Without
+ *                               --decisions it reads the shared record, and files the result there
+ *   prove [dir] --history       what is on file in Meko about this repository's code
+ *
  * On a shared record. Needs MEKO_MCP_URL and MEKO_TOKEN; the datapack is MEKO_DATAPACK, or contextcourt-decisions.
  *
  *   scan [dir] --record         also put those rules on the shared record, beside the decisions already there
@@ -29,12 +37,16 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { exitFor, proofWords, prove } from '../src/code/prove';
+import { boundIn, codeFiles, oldFigures, repoName, writeTests } from '../src/code/repo';
 import { mekoFromEnv } from '../src/meko/client';
 import { putOnRecord, readRecord } from '../src/meko/clerk';
+import { fileProofs, proofHistory, type ProofOnFile } from '../src/meko/codeProof';
 import { openDatapack } from '../src/meko/desk';
 import { OUTCOME_WORDS, auditDocket, docketTotals, readCourtTurns } from '../src/meko/docket';
 import { checkOnePlan, hookReply, openRecord, type GateOptions } from '../src/meko/gate';
 import { answerMcp, overdueWords, retrialWords, toAmendment } from '../src/meko/mcpServer';
+import { amendRecord, type DecisionOnRecord } from '../src/meko/record';
 import { checkPullRequest } from '../src/meko/pullRequest';
 import { resumeChecks, unfinished } from '../src/meko/resume';
 import { changeRecord } from '../src/meko/retrial';
@@ -156,8 +168,76 @@ async function recordRules(dir: string): Promise<number> {
   return 0;
 }
 
+const historyWords = (h: ProofOnFile[]): string =>
+  h
+    .map(
+      (e) =>
+        `${e.at.slice(0, 16).replace('T', ' ')}  ${e.decision.padEnd(8)} ${e.outcome.padEnd(8)} ${e.file}  ${e.receipt}` +
+        (e.follows ? `  still follows ${e.follows}` : '') +
+        (e.found ? '' : '  (its stored result is missing or does not match)'),
+    )
+    .join('\n') || 'Nothing on file about this repository yet.';
+
+async function proveCode(args: string[]): Promise<number> {
+  const o = options(args, ['decisions', 'if', 'write-test'], ['json', 'history']);
+  const { root, files } = codeFiles(o.dir);
+  const repo = repoName(root);
+  const meko = o.decisions === undefined ? mekoFromEnv() : null;
+  if (!meko && o.decisions === undefined)
+    throw new Error(
+      'Name the decisions: --decisions file.json. Or set MEKO_MCP_URL and MEKO_TOKEN to use the shared record.',
+    );
+  if (o.history) {
+    if (!meko) throw new Error('--history reads Meko: set MEKO_MCP_URL and MEKO_TOKEN, without --decisions.');
+    const { id } = await openDatapack(meko, process.env.MEKO_DATAPACK?.trim() || 'contextcourt-decisions');
+    say(historyWords(await proofHistory(meko, id, repo)));
+    return 0;
+  }
+  let datapackId = '';
+  let record: DecisionOnRecord[];
+  if (meko) {
+    ({ id: datapackId } = await openDatapack(
+      meko,
+      process.env.MEKO_DATAPACK?.trim() || 'contextcourt-decisions',
+    ));
+    record = (await readRecord(meko, datapackId))?.decisions ?? [];
+  } else
+    record = recordFile.parse(JSON.parse(readFileSync(String(o.decisions), 'utf8'))) as DecisionOnRecord[];
+  const now = new Date();
+  if (o.if !== undefined) {
+    const m = /^([^=\s]+)=(.+)$/s.exec(String(o.if));
+    if (!m) throw new Error('Use: --if "R17=the new words"');
+    record = amendRecord(record, { kind: 'amend', id: m[1]!, text: m[2]! }, now);
+  }
+  const at = now.toISOString().slice(0, 10);
+  const found = boundIn(files);
+  const proofs = await prove(root, found, record, at);
+  const old = oldFigures(files, found, record, at);
+  const code = exitFor(proofs);
+  const tests = o['write-test'] === undefined ? [] : writeTests(root, String(o['write-test']), proofs);
+  // A change nobody has made yet is not part of the history.
+  const filed = meko && o.if === undefined ? await fileProofs(meko, datapackId, repo, proofs) : 0;
+  if (o.json) {
+    say(JSON.stringify({ repo, exit: code, proofs, untested: old, tests, filed }, null, 2));
+    return code;
+  }
+  if (o.if !== undefined) say('If the decision changed to these words. Nothing was changed.\n');
+  for (const p of proofs) say(`${proofWords(p)}\n`);
+  if (!proofs.length)
+    say(
+      'No code here is tied to a decision. Put a line like this above a function:\n  // @decision R17 needsApproval(cents, env)\n',
+    );
+  for (const m of old.slice(0, 20))
+    say(`Not tested, but still has the old figure of ${m.decision}: ${m.file}:${m.line} (${m.figure})`);
+  if (old.length > 20) say(`And ${old.length - 20} more places.`);
+  for (const t of tests) say(`Wrote ${t.path}\n  ${t.run}`);
+  if (filed) say(`${many(filed, 'result')} filed in Meko.`);
+  return code;
+}
+
 async function main(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
+  if (command === 'prove') return proveCode(args);
   if (command === 'scan' || command === 'guard' || command === 'init') return onRepo(command, args);
   let event: unknown;
   if (command === 'hook') {
@@ -287,6 +367,7 @@ async function main(): Promise<number> {
       const change = toAmendment({ kind, id, text: words.join(' ') });
       const { datapackId } = await openRecord(o);
       say(retrialWords(await changeRecord(meko, datapackId, change, { record: command === 'change' })));
+      if (command === 'change') say('Code tied to a decision was not run. To do that: contextcourt prove');
       return 0;
     }
     case 'recall': {
@@ -322,7 +403,8 @@ async function main(): Promise<number> {
           '  contextcourt scan [dir]                 which of your written rules past changes broke\n' +
           '  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n' +
           '  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\n' +
-          'On a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n',
+          '  contextcourt prove [dir] --decisions f  run the code tied to a decision, and say whether it still follows it\n' +
+          'On a shared record in Meko: prove, record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n',
       );
       return command === undefined || command === 'help' || command === '--help' ? 0 : 1;
   }

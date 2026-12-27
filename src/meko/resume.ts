@@ -36,7 +36,7 @@ export interface Resumed {
 /** A check younger than this may still be running. The hook gives up after 20 seconds. */
 const IDLE_MS = 120_000;
 
-/** The checks whose trace stops before the auditor filed the case, oldest first. */
+/** The checks whose trace stops before the auditor filed the case and its ruling was saved, oldest first. */
 export function unfinished(turns: CourtTurns): Array<{ from: LastStep; turn: SavedTurn }> {
   const planOf = (t: SavedTurn) => String(t.metadata.plan_id ?? '');
   // By plan id within a millisecond, so that every process takes them in the same order.
@@ -48,7 +48,9 @@ export function unfinished(turns: CourtTurns): Array<{ from: LastStep; turn: Sav
       .filter(
         (t) =>
           t.metadata.kind === 'plan_check' &&
-          !turns.audited.some((a) => sameCase(a, t) && nonEmpty(a.metadata.artifact_hash)),
+          !turns.audited.some(
+            (a) => sameCase(a, t) && nonEmpty(a.metadata.artifact_hash) && !a.metadata.ruling_pending,
+          ),
       )
       .map((turn) => ({ from: 'ruled' as const, turn })),
   ].sort((a, b) => byCodePoint(key(a.turn), key(b.turn)));
@@ -64,7 +66,8 @@ export async function resumeChecks(
 ): Promise<Resumed[]> {
   const { datapackId, record } = await openRecord(o);
   const turns = await readCourtTurns(o.meko, datapackId);
-  const before = Date.now() - (opts.idleMs ?? IDLE_MS);
+  const idleMs = opts.idleMs ?? IDLE_MS;
+  const before = Date.now() - idleMs;
   const all = unfinished(turns);
   const open = all.filter((u) => !(Date.parse(u.turn.createdAt) > before));
   opts.waiting?.(all.length - open.length);
@@ -81,7 +84,7 @@ export async function resumeChecks(
     const done =
       from === 'submitted'
         ? await ruleNow(o, turn, record, base)
-        : await fileNow(o, datapackId, turn, turns, versions, record.hash, base);
+        : await fileNow(o, datapackId, turn, turns, versions, record.hash, base, idleMs);
     out.push(
       typeof done === 'string'
         ? { ...base, verdict: null, receipt: null, sentence: '', problem: done }
@@ -149,6 +152,7 @@ async function fileNow(
   versions: RecordOnFile[],
   head: string,
   c: Case,
+  leaseMs: number,
 ): Promise<Done | string> {
   const j = judged.metadata;
   const version = versions.find((v) => v.hash === j.record_version);
@@ -199,6 +203,7 @@ async function fileNow(
     prior,
     remember,
     resumedFrom: 'ruled',
+    leaseMs,
   });
   return { verdict, receipt: trial.receipt, sentence };
 }

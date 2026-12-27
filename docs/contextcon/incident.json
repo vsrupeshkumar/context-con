@@ -4,7 +4,7 @@
   "kind": "stand-in server (not Meko)",
   "name": "contextcourt-stand-in"
  },
- "ranAt": "2026-12-23T18:58:22.930Z",
+ "ranAt": "2026-12-27T09:58:39.619Z",
  "fixture": "657328335a3aeb0d1fc245dffd3a207975be21d462a667fe772043726eedff12",
  "before": "2026-12-01T09:00:00Z",
  "after": "2026-12-08T09:00:00Z",
@@ -18,7 +18,7 @@
    "after": "STOP",
    "effect": "verdict",
    "ruling": {
-    "pid": 2430,
+    "pid": 5760,
     "calls": 14,
     "verdict": "CLEAR",
     "receipt": "pc_f6611deb8bc8bc0c",
@@ -44,7 +44,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "1d3e8676d86a2f26c23f6e33b02f1071b252addf200c528711460084ef2cf289"
+    "artifact": "85bde619af01a97194f749f52aee5e3248e7cc1e1832375af9d91ed6b42cd973"
    },
    "impact": {
     "planId": "plan_a5f2067de15e",
@@ -78,7 +78,7 @@
    "after": "CLEAR",
    "effect": "none",
    "ruling": {
-    "pid": 2453,
+    "pid": 5783,
     "calls": 14,
     "verdict": "CLEAR",
     "receipt": "pc_52264d6599c1e4d6",
@@ -101,7 +101,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "d1f84e8ac1e9d4a9bfa62466fce5ba92a5e13e7664fb74fcec6ed07cfc502c6a"
+    "artifact": "2558f823b619213ba5d0bbec83c11d55c87d1ec7fbf46d299fdfa66a4ff21c6f"
    },
    "impact": null
   },
@@ -114,7 +114,7 @@
    "after": "CLEAR",
    "effect": "reason",
    "ruling": {
-    "pid": 2476,
+    "pid": 5806,
     "calls": 14,
     "verdict": "CLEAR",
     "receipt": "pc_0b49de485ef13bbc",
@@ -137,7 +137,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "df3bdbcf6cd8b7bcfeaea656b4b5b2d6d53e37c13f0bc1fd48fabc420bbb3dd5"
+    "artifact": "72d06981f5131c357078ecb91d1c6313acf4a1df5c6ca5ea4a81286266b4ab67"
    },
    "impact": {
     "planId": "plan_ec5a413c8afc",
@@ -171,7 +171,7 @@
    "after": "UNCHECKED",
    "effect": "none",
    "ruling": {
-    "pid": 2499,
+    "pid": 5829,
     "calls": 14,
     "verdict": "UNCHECKED",
     "receipt": "pc_326bf041d643f922",
@@ -191,7 +191,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "959e3f8c7507603a25ee67fa10935e408be57f70a9e9fe7b0a3b8fd043ecbe3a"
+    "artifact": "cf76e712cf0c9b3ecb252627f3bd824f89f0d6d7418579642bffa14804f64198"
    },
    "impact": null
   },
@@ -204,8 +204,8 @@
    "after": "REVIEW",
    "effect": "none",
    "ruling": {
-    "pid": 2522,
-    "calls": 15,
+    "pid": 5852,
+    "calls": 20,
     "verdict": "REVIEW",
     "receipt": "pc_bea7381d7d4fb692",
     "planId": "plan_d8e6b75f042c",
@@ -230,7 +230,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "e35de9ff8b05c115b01102437421b6a09e4c71fd16e77a647734f9fe13e93ea4"
+    "artifact": "17496e91e89e9bc3ebaf5bc582dd5ed9e3e6ec788f36a88c61f683b0946a1348"
    },
    "impact": null
   },
@@ -243,7 +243,7 @@
    "after": "UNCHECKED",
    "effect": "none",
    "ruling": {
-    "pid": 2548,
+    "pid": 5875,
     "calls": 14,
     "verdict": "UNCHECKED",
     "receipt": "pc_7cef4a19a69a4ef1",
@@ -266,7 +266,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "c72337ec0c17b2a97cd2668e3b14dfaf1047e902e7e6a4d29da17dc5db9a4f97"
+    "artifact": "27d2431a4a1c1a24ba937d40eb0e022b35239d9695b82567790139db2476497b"
    },
    "impact": null
   },
@@ -279,7 +279,7 @@
    "after": "CLEAR",
    "effect": "none",
    "ruling": {
-    "pid": 2571,
+    "pid": 5898,
     "calls": 14,
     "verdict": "CLEAR",
     "receipt": "pc_e09e1f0277f4e205",
@@ -296,7 +296,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "b459bb6dd4a238fe68c1d496ca13e58fb07d62bf06522decfdcd6279dcf6461d"
+    "artifact": "fe5eff53e855523f798ba192c04a4ffcf470fe798fd386f8be2bbd02e7e670cd"
    },
    "impact": null
   },
@@ -310,8 +310,8 @@
    "effect": "none",
    "revised": "First written as STOP. The gate leaves work that relies on an expired exception to a person, and did so before this suite existed; the expectation was wrong, not the ruling.",
    "ruling": {
-    "pid": 2594,
-    "calls": 15,
+    "pid": 5921,
+    "calls": 20,
     "verdict": "REVIEW",
     "receipt": "pc_302d1d8a92c97ddb",
     "planId": "plan_f68639cf830a",
@@ -340,7 +340,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "cfec8f11a1732e19d29381959703592867e3d627787a0aa58a4234c527944438"
+    "artifact": "753a5335fe7d621d101f3093284aafda81d77e55ce0c79fed162acdf11b74050"
    },
    "impact": null
   },
@@ -353,7 +353,7 @@
    "after": "UNCHECKED",
    "effect": "none",
    "ruling": {
-    "pid": 2617,
+    "pid": 5944,
     "calls": 14,
     "verdict": "UNCHECKED",
     "receipt": "pc_49ce88d6d2e5fa69",
@@ -368,7 +368,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "c7ec9e44ea8fe87b7334cc7ad3f1dabc97d3c72874703ec6efa2a7b797bce227"
+    "artifact": "10b0087c553d17e34ac64035ac8d23e8162b36c0c2a3fc1527f46595f4d76997"
    },
    "impact": null
   },
@@ -381,8 +381,8 @@
    "after": "CLEAR",
    "effect": "verdict",
    "ruling": {
-    "pid": 2640,
-    "calls": 16,
+    "pid": 5967,
+    "calls": 21,
     "verdict": "STOP",
     "receipt": "pc_83e55a300bb3fa78",
     "planId": "plan_6d253bea3a5f",
@@ -411,7 +411,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "5923b5acdb2b9fb310685806d498cdcfb6c34cbe11ab71a7cfefc00c983b6627"
+    "artifact": "288fbb9b1bc4a6beeca663f1a0d7bfe42f1f36b943c8d879d61eaa269da858a7"
    },
    "impact": {
     "planId": "plan_6d253bea3a5f",
@@ -445,7 +445,7 @@
    "after": "STOP",
    "effect": "verdict",
    "ruling": {
-    "pid": 2663,
+    "pid": 5990,
     "calls": 14,
     "verdict": "UNCHECKED",
     "receipt": "pc_0881b2842d5a45d6",
@@ -460,7 +460,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "e453deb20661510a6cc525d8a06a6666ac88396e3f81c821b8be11e0e36ed088"
+    "artifact": "6b0c0a5a12ec13e7a79d63a358aea9f86b75617911e0820fb5a08a4eff31a489"
    },
    "impact": {
     "planId": "plan_10d60b4c398f",
@@ -487,8 +487,8 @@
    "id": "R17",
    "text": "Refunds of at least $2,500 require a second approval in production.",
    "why": "The approval limit is lowered.",
-   "pid": 2686,
-   "calls": 109,
+   "pid": 6013,
+   "calls": 115,
    "tried": 11,
    "impact": [
     {
@@ -718,8 +718,8 @@
    "id": "R30",
    "text": "Refund records are retained for 7 years.",
    "why": "Same rule, new wording.",
-   "pid": 2709,
-   "calls": 102,
+   "pid": 6036,
+   "calls": 108,
    "tried": 11,
    "impact": [
     {
@@ -949,8 +949,8 @@
    "id": "R70",
    "text": "Refund batches are capped at 200 refunds.",
    "why": "The batch limit is raised.",
-   "pid": 2732,
-   "calls": 113,
+   "pid": 6059,
+   "calls": 119,
    "tried": 11,
    "impact": [
     {
@@ -1180,8 +1180,8 @@
    "id": "R60",
    "text": "Refund exports are never sent by email.",
    "why": "A rule nobody had written before.",
-   "pid": 2755,
-   "calls": 114,
+   "pid": 6082,
+   "calls": 120,
    "tried": 11,
    "impact": [
     {
@@ -1419,7 +1419,7 @@
    "plan": "Refunds of at least $5,000 require a second approval in production.",
    "expect": "STOP",
    "ruling": {
-    "pid": 2778,
+    "pid": 6105,
     "calls": 14,
     "verdict": "STOP",
     "receipt": "pc_a56dd02118fcc842",
@@ -1457,7 +1457,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "2f3862f398786afddbb3c63c2dc27df43ae3adaf7662d335267ad7fa3dd1b1df"
+    "artifact": "bf44292af4c0764be4673f426dcc6abc52b05ec013ed057dede1468d72bd415c"
    }
   },
   {
@@ -1467,7 +1467,7 @@
    "plan": "Refunds of at least $2,500 require a second approval in production.",
    "expect": "CLEAR",
    "ruling": {
-    "pid": 2801,
+    "pid": 6128,
     "calls": 14,
     "verdict": "CLEAR",
     "receipt": "pc_5b869c32c975e3a0",
@@ -1493,7 +1493,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "cae517920a987657a8480e7860dcb42e99cf608bcb749ec0f02adcb5a67781ab"
+    "artifact": "fd14a1cebac6d8d9537d8c0b46b7f9198bc5509279d14240c3b9aa74f6eed7bf"
    }
   },
   {
@@ -1503,8 +1503,8 @@
    "plan": "Refunds of at least $2,500 require a second approval in production. Set the approval threshold for production refunds to $5,000.",
    "expect": "STOP",
    "ruling": {
-    "pid": 2824,
-    "calls": 16,
+    "pid": 6151,
+    "calls": 21,
     "verdict": "STOP",
     "receipt": "pc_37823b9809484c3a",
     "planId": "plan_98e171876044",
@@ -1547,7 +1547,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "249cae6d038a247af33acf3888f4f93c3765048d19b9d2ffd6817aaa55685916"
+    "artifact": "d1b881262435def7f65e7fc94d1c72fabd4491ea50c2183dd5f825a727c7e1bb"
    }
   },
   {
@@ -1557,7 +1557,7 @@
    "plan": "The old policy said refunds of at least $5,000 require a second approval in production. Refunds of at least $2,500 require a second approval in production.",
    "expect": "UNCHECKED",
    "ruling": {
-    "pid": 2847,
+    "pid": 6174,
     "calls": 14,
     "verdict": "UNCHECKED",
     "receipt": "pc_95d3fc670a36eab1",
@@ -1583,7 +1583,7 @@
      "rescued": [],
      "needed": false
     },
-    "artifact": "5ea424798223f64bf2fd39150b9d92fedffa31e2b21e6c70d96deac33c8ae011"
+    "artifact": "48a3a0198f8ce9266e35a04065103a1da9d280f9b5cf76212bba2d993383f728"
    }
   }
  ],
@@ -1593,15 +1593,15 @@
   "repeatOf": "pc_a56dd02118fcc842"
  },
  "reviewer": {
-  "pid": 2893,
-  "calls": 128,
+  "pid": 6220,
+  "calls": 136,
   "server": {
    "name": "contextcourt-stand-in",
    "version": "1"
   },
   "record": {
    "number": 5,
-   "hash": "f7c8d81200008d1c579361ad3b6155341f31dc4b7150716f72dc886eb29d3e57",
+   "hash": "007032c556700e923d16009bfb1783382a839d2a1ac440de69091c87a0b7ad86",
    "inForce": [
     {
      "id": "R17.v2",
@@ -1657,27 +1657,27 @@
   "versions": [
    {
     "number": 5,
-    "hash": "f7c8d81200008d1c579361ad3b6155341f31dc4b7150716f72dc886eb29d3e57",
+    "hash": "007032c556700e923d16009bfb1783382a839d2a1ac440de69091c87a0b7ad86",
     "filedAt": "2026-12-08T09:03:00.000Z"
    },
    {
     "number": 4,
-    "hash": "34dd25102bd44001b9fe54f478366af3000d852c43ced6049b56465184bf48bd",
+    "hash": "cab47c0a14cfdfc4c84701e1def12307db4159f438fa1db0df6f1017aee0dfc7",
     "filedAt": "2026-12-08T09:02:00.000Z"
    },
    {
     "number": 3,
-    "hash": "cf51c95303a6f4f6f29c379d6b261d44938e20113f641daf51d82255f8ee8d57",
+    "hash": "0fa44902f875aee49fe3312acbcfc779c7f11bebc12a354840794fff05dd4d69",
     "filedAt": "2026-12-08T09:01:00.000Z"
    },
    {
     "number": 2,
-    "hash": "384d77cdc14e3ff1d2a384852bf5927ffee860e36a365b27784f929c696b8c75",
+    "hash": "48d397e4071f82217729da481624ec68b3de3152ab81d5c64319cb5903c6cc11",
     "filedAt": "2026-12-08T09:00:00.000Z"
    },
    {
     "number": 1,
-    "hash": "3ce0f4b07ee8ecafaf38865738ea2be3bccf88dbfd212ed41b9a14060992db64",
+    "hash": "beced19951a8ef4853362cc8decff66064d54abfacf63d06bb3b79fe02d396b9",
     "filedAt": "2026-12-01T09:00:00.000Z"
    }
   ],
@@ -1688,7 +1688,7 @@
     "author": "claude-code",
     "verdict": "CLEAR",
     "receipt": "pc_f6611deb8bc8bc0c",
-    "ruledAt": "2026-12-23T18:57:26.594Z",
+    "ruledAt": "2026-12-27T09:58:05.244Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "record-changed",
     "findings": [
@@ -1746,7 +1746,7 @@
     "author": "cursor",
     "verdict": "CLEAR",
     "receipt": "pc_52264d6599c1e4d6",
-    "ruledAt": "2026-12-23T18:57:27.578Z",
+    "ruledAt": "2026-12-27T09:58:05.727Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -1787,7 +1787,7 @@
     "author": "codex",
     "verdict": "CLEAR",
     "receipt": "pc_0b49de485ef13bbc",
-    "ruledAt": "2026-12-23T18:57:28.512Z",
+    "ruledAt": "2026-12-27T09:58:06.191Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "record-changed",
     "findings": [
@@ -1830,7 +1830,7 @@
     "author": "codex",
     "verdict": "UNCHECKED",
     "receipt": "pc_326bf041d643f922",
-    "ruledAt": "2026-12-23T18:57:29.507Z",
+    "ruledAt": "2026-12-27T09:58:06.658Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "record-changed",
     "findings": [
@@ -1878,7 +1878,7 @@
     "author": "cursor",
     "verdict": "REVIEW",
     "receipt": "pc_bea7381d7d4fb692",
-    "ruledAt": "2026-12-23T18:57:30.504Z",
+    "ruledAt": "2026-12-27T09:58:07.134Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "record-changed",
     "findings": [
@@ -1937,7 +1937,7 @@
     "author": "cursor",
     "verdict": "UNCHECKED",
     "receipt": "pc_7cef4a19a69a4ef1",
-    "ruledAt": "2026-12-23T18:57:31.453Z",
+    "ruledAt": "2026-12-27T09:58:07.605Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -1974,7 +1974,7 @@
     "author": "claude-code",
     "verdict": "CLEAR",
     "receipt": "pc_e09e1f0277f4e205",
-    "ruledAt": "2026-12-23T18:57:32.459Z",
+    "ruledAt": "2026-12-27T09:58:08.065Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2009,7 +2009,7 @@
     "author": "claude-code",
     "verdict": "REVIEW",
     "receipt": "pc_302d1d8a92c97ddb",
-    "ruledAt": "2026-12-23T18:57:33.414Z",
+    "ruledAt": "2026-12-27T09:58:08.537Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2057,7 +2057,7 @@
     "author": "codex",
     "verdict": "UNCHECKED",
     "receipt": "pc_49ce88d6d2e5fa69",
-    "ruledAt": "2026-12-23T18:57:34.418Z",
+    "ruledAt": "2026-12-27T09:58:09.005Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2082,7 +2082,7 @@
     "author": "cursor",
     "verdict": "STOP",
     "receipt": "pc_83e55a300bb3fa78",
-    "ruledAt": "2026-12-23T18:57:35.479Z",
+    "ruledAt": "2026-12-27T09:58:09.480Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "record-changed",
     "findings": [
@@ -2146,7 +2146,7 @@
     "author": "codex",
     "verdict": "UNCHECKED",
     "receipt": "pc_0881b2842d5a45d6",
-    "ruledAt": "2026-12-23T18:57:36.386Z",
+    "ruledAt": "2026-12-27T09:58:09.965Z",
     "asOf": "2026-12-01T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2171,7 +2171,7 @@
     "author": "cursor",
     "verdict": "STOP",
     "receipt": "pc_a56dd02118fcc842",
-    "ruledAt": "2026-12-23T18:57:41.862Z",
+    "ruledAt": "2026-12-27T09:58:12.743Z",
     "asOf": "2026-12-08T11:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2255,7 +2255,7 @@
     "author": "claude-code",
     "verdict": "CLEAR",
     "receipt": "pc_5b869c32c975e3a0",
-    "ruledAt": "2026-12-23T18:57:42.826Z",
+    "ruledAt": "2026-12-27T09:58:13.239Z",
     "asOf": "2026-12-08T11:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2312,7 +2312,7 @@
     "author": "codex",
     "verdict": "STOP",
     "receipt": "pc_37823b9809484c3a",
-    "ruledAt": "2026-12-23T18:57:43.832Z",
+    "ruledAt": "2026-12-27T09:58:13.735Z",
     "asOf": "2026-12-08T11:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2401,7 +2401,7 @@
     "author": "codex",
     "verdict": "UNCHECKED",
     "receipt": "pc_95d3fc670a36eab1",
-    "ruledAt": "2026-12-23T18:57:44.805Z",
+    "ruledAt": "2026-12-27T09:58:14.225Z",
     "asOf": "2026-12-08T11:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2454,7 +2454,7 @@
     "author": "windsurf",
     "verdict": "STOP",
     "receipt": "pc_a56dd02118fcc842",
-    "ruledAt": "2026-12-23T18:57:45.867Z",
+    "ruledAt": "2026-12-27T09:58:14.719Z",
     "asOf": "2026-12-08T11:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2538,7 +2538,7 @@
     "author": "claude-code",
     "verdict": "STOP",
     "receipt": "pc_a56dd02118fcc842",
-    "ruledAt": "2026-12-23T18:57:37.584Z",
+    "ruledAt": "2026-12-27T09:58:10.547Z",
     "asOf": "2026-12-08T09:00:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2622,7 +2622,7 @@
     "author": "cursor",
     "verdict": "CLEAR",
     "receipt": "pc_161be39f3ea9d0c1",
-    "ruledAt": "2026-12-23T18:57:39.832Z",
+    "ruledAt": "2026-12-27T09:58:11.674Z",
     "asOf": "2026-12-08T09:02:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2676,7 +2676,7 @@
     "author": "codex",
     "verdict": "STOP",
     "receipt": "pc_428535906e03329f",
-    "ruledAt": "2026-12-23T18:57:40.966Z",
+    "ruledAt": "2026-12-27T09:58:12.251Z",
     "asOf": "2026-12-08T09:03:00.000Z",
     "outcome": "reproduced",
     "findings": [],
@@ -2763,14 +2763,14 @@
   "unfinished": 0
  },
  "missing": {
-  "artifact": "2f3862f398786afddbb3c63c2dc27df43ae3adaf7662d335267ad7fa3dd1b1df",
+  "artifact": "bf44292af4c0764be4673f426dcc6abc52b05ec013ed057dede1468d72bd415c",
   "outcome": [
    {
     "planId": "plan_1e4aaee9e224",
     "author": "cursor",
     "verdict": "STOP",
     "receipt": "pc_a56dd02118fcc842",
-    "ruledAt": "2026-12-23T18:57:41.862Z",
+    "ruledAt": "2026-12-27T09:58:12.743Z",
     "asOf": null,
     "outcome": "cannot-check",
     "findings": [
@@ -3155,7 +3155,7 @@
   }
  ],
  "recovery": {
-  "callsPerCheck": 16,
+  "callsPerCheck": 21,
   "kills": [
    {
     "after": 1,
@@ -3373,6 +3373,81 @@
    {
     "after": 16,
     "killed": true,
+    "finished": [
+     "ruled -> STOP"
+    ],
+    "verdict": "STOP",
+    "receipt": "pc_90c5eda8e6ce5b3f",
+    "left": {
+     "plans": 1,
+     "judged": 1,
+     "audited": 1,
+     "rulings": 1
+    }
+   },
+   {
+    "after": 17,
+    "killed": true,
+    "finished": [
+     "ruled -> STOP"
+    ],
+    "verdict": "STOP",
+    "receipt": "pc_90c5eda8e6ce5b3f",
+    "left": {
+     "plans": 1,
+     "judged": 1,
+     "audited": 1,
+     "rulings": 1
+    }
+   },
+   {
+    "after": 18,
+    "killed": true,
+    "finished": [
+     "ruled -> STOP"
+    ],
+    "verdict": "STOP",
+    "receipt": "pc_90c5eda8e6ce5b3f",
+    "left": {
+     "plans": 1,
+     "judged": 1,
+     "audited": 1,
+     "rulings": 1
+    }
+   },
+   {
+    "after": 19,
+    "killed": true,
+    "finished": [
+     "ruled -> STOP"
+    ],
+    "verdict": "STOP",
+    "receipt": "pc_90c5eda8e6ce5b3f",
+    "left": {
+     "plans": 1,
+     "judged": 1,
+     "audited": 1,
+     "rulings": 1
+    }
+   },
+   {
+    "after": 20,
+    "killed": true,
+    "finished": [
+     "ruled -> STOP"
+    ],
+    "verdict": "STOP",
+    "receipt": "pc_90c5eda8e6ce5b3f",
+    "left": {
+     "plans": 1,
+     "judged": 1,
+     "audited": 1,
+     "rulings": 1
+    }
+   },
+   {
+    "after": 21,
+    "killed": true,
     "finished": [],
     "verdict": "STOP",
     "receipt": "pc_90c5eda8e6ce5b3f",
@@ -3392,12 +3467,12 @@
    "left": {
     "judged": 1,
     "audited": 1,
-    "rulings": 2
+    "rulings": 1
    }
   }
  },
  "expected": {
-  "total": 56,
+  "total": 57,
   "failed": [],
   "all": [
    "case 01 before the change",
@@ -3455,7 +3530,8 @@
    "every kill was a kill",
    "every killed check ends in the same ruling",
    "and leaves one ruling in memory",
-   "two at once agree"
+   "two at once agree",
+   "and leave one ruling between them"
   ]
  }
 }

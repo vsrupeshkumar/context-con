@@ -5,7 +5,7 @@ to pass: by 2:05, a viewer can say why the plan was stopped.
 
 ## Before you record
 
-1. Start Meko, set `MEKO_MCP_URL` and `MEKO_TOKEN`, and run `npm run meko:check`, then `npm run demo:judge`. The page then says
+1. Start Meko, set `MEKO_MCP_URL` and `MEKO_TOKEN`, and run `npm run meko:check`, then `npm run demo:judge` and `npm run demo:code`. The page then says
    it was recorded on Meko. Without this it says "stand-in server (not Meko)": **leave that line in the shot.**
 2. `npm run preview`, and open http://localhost:4173/#/app/incident at 1920×1080, zoom 125%.
 3. Terminal at 120 columns, 18 pt or larger. Make sure the token is not on screen.
@@ -21,7 +21,7 @@ to pass: by 2:05, a viewer can say why the plan was stopped.
 | 0:40–1:05 | **Yesterday / Today**                                                                        | "Yesterday this plan was right, and here is the ruling. Then the limit was lowered. Before anything was written, a preview listed every ruling the change would touch."                                                                                                                                                                                                                              |
 | 1:05–1:35 | Claude Code, or the terminal, submits the $5,000 plan. It is denied.                         | "A different agent, a new process, no copy of the rules. It asks the court, the court asks Meko, and the plan is stopped before any code is written."                                                                                                                                                                                                                                                |
 | 1:35–2:05 | **Show the evidence**                                                                        | "Why? The plan says five thousand. The rule says two thousand five hundred. From there on they disagree. No model decided this."                                                                                                                                                                                                                                                                     |
-| 2:05–2:35 | **View recorded test**                                                                       | "Now the plan is fixed. Is the code? The old code fails four of seven amounts. This one passes review and still misses exactly two thousand five hundred. This one passes. The court checks plans; only a test checks code."                                                                                                                                                                         |
+| 2:05–2:35 | **View recorded test**, then **Find outdated code**                                          | "Now the plan is fixed. Is the code? The old code fails four of seven amounts. This one passes review and still misses exactly two thousand five hundred. This one passes." Then **Find outdated code**: "Nobody touched this file. The rule moved, and the court ran the code, found it out of date, and wrote the failing test."                                                                   |
 | 2:35–3:05 | **Why didn't the other plan change?**                                                        | "One plan flipped. This one did not, because nobody touched its rule. And this one still passes, for a different reason. Most tools would never tell you that."                                                                                                                                                                                                                                      |
 | 3:05–3:35 | Terminal: start a check and kill it, `contextcourt -- resume --now`, `contextcourt why last` | "Agents crash. We killed a check after every call it makes, and a new process finished each one, with the ruling filed once."                                                                                                                                                                                                                                                                        |
 | 3:35–4:10 | EVALUATION.md                                                                                | "On loosely worded plans it used to stop 5 of 40 conflicts. Now it stops 22. That set was in view, so here is the fairer number: 5 of 10 on new text, with one wrong stop, since fixed. A rules file that is always current rules just as well on new plans. In the real pull requests the rule was in the file, and agents still broke it. And a file cannot tell you which old work is now wrong." |
@@ -29,10 +29,11 @@ to pass: by 2:05, a viewer can say why the plan was stopped.
 
 ## Facts check before publishing
 
-| Spoken claim                            | Source                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| Thirty-two, eighteen, every one stopped | `npm run demo:prs` and [the study](../../../benchmarks/realprs/README.md) |
-| Four of seven, one of seven, all seven  | `incident.json`, shown under View recorded test                           |
-| Killed after every call, filed once     | `npm run demo:judge`                                                      |
-| 5 to 22 of 40; 5 of 10; one wrong stop  | [EVALUATION.md](../EVALUATION.md)                                         |
-| The current rules file does as well     | EVALUATION.md, What shared context is worth                               |
+| Spoken claim                                          | Source                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| Thirty-two, eighteen, every one stopped               | `npm run demo:prs` and [the study](../../../benchmarks/realprs/README.md) |
+| Four of seven, one of seven, all seven                | `incident.json`, shown under View recorded test                           |
+| The file did not change; the test failed, then passed | `code.json`, shown under Find outdated code                               |
+| Killed after every call, filed once                   | `npm run demo:judge`                                                      |
+| 5 to 22 of 40; 5 of 10; one wrong stop                | [EVALUATION.md](../EVALUATION.md)                                         |
+| The current rules file does as well                   | EVALUATION.md, What shared context is worth                               |

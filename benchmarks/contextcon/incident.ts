@@ -233,6 +233,7 @@ try {
   const [x, y] = await Promise.all([0, 1].map(() => must(url, { step: 'check', ...race, plan: checkPlan })));
   const raced = await must(url, { step: 'count', ...race, planId: x!.planId });
   expectThat('two at once agree', x!.receipt, y!.receipt);
+  expectThat('and leave one ruling between them', 1, raced.rulings);
 
   const info = reviewer.server as { name?: string } | undefined;
   const kind = live && info?.name !== STAND_IN_NAME ? 'Meko' : 'stand-in server (not Meko)';
