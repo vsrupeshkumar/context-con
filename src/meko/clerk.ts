@@ -18,12 +18,12 @@ import {
   AGENTS,
   firstId,
   getArtifact,
+  findMemory,
   memoriesOn,
   openConversation,
   putArtifact,
   readTurns,
   saveTurn,
-  writtenBy,
   type SavedTurn,
 } from './desk';
 import {
@@ -257,10 +257,18 @@ export async function putOnRecord(
   // A filing that failed halfway may have added some of these already.
   const already = added.length > 0 ? await memoriesOn(meko, datapackId, false) : null;
   const add = async (d: DecisionOnRecord): Promise<void> => {
-    const kept = already && writtenBy(already, AGENTS.clerk, decisionMemoryText(d));
-    const same = kept && already.texts.get(kept) === decisionMemoryText(d) ? kept : null;
+    const words = decisionMemoryText(d);
+    const same =
+      already &&
+      (await findMemory(meko, datapackId, {
+        promoted: false,
+        agent: AGENTS.clerk,
+        query: words,
+        is: ({ text }) => text === words,
+        listed: already,
+      }));
     const id =
-      same ??
+      same?.id ??
       firstId(
         await meko.call('memory_add', {
           text: decisionMemoryText(d),

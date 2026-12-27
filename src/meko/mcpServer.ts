@@ -7,6 +7,7 @@
 import type { Impact, Rests } from './impact';
 import { z } from 'zod';
 import type { Json } from './client';
+import { checkCode } from './codeTool';
 import { auditDocket, OUTCOME_WORDS } from './docket';
 import { checkOnePlan, openRecord, type GateOptions } from './gate';
 import { checkPullRequest } from './pullRequest';
@@ -76,6 +77,20 @@ const TOOLS = [
   },
 ];
 
+/** Offered only when a person started the server with --code: it runs the repository's own code. */
+const CODE_TOOL = {
+  name: 'contextcourt-check-code',
+  description:
+    "Run the repository's code that carries an @decision line on both sides of the decision's limit. Use it after changing such code, and when a decision has changed. Finds code that was right until the decision moved. HOLDS is the only pass. For what a new wording would break, give id and text: nothing is changed.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      id: text('With text: the decision to try a new wording of.'),
+      text: text('With id: the new wording.'),
+    },
+  },
+};
+
 const checkArgs = z.object({ plan: z.string().min(1), author: z.string().min(1).max(80).optional() });
 const prArgs = z.object({
   diff: z.string().min(1),
@@ -83,6 +98,9 @@ const prArgs = z.object({
   author: z.string().min(1).max(80).optional(),
 });
 const whyArgs = z.object({ ruling: z.string().min(1).max(100) });
+const codeArgs = z
+  .object({ id: z.string().min(1).optional(), text: z.string().trim().min(1).optional() })
+  .refine((a) => (a.id === undefined) === (a.text === undefined), 'Give id and text together, or neither.');
 const changeArgs = z.object({
   kind: z.enum(['add', 'withdraw', 'amend']),
   id: z.string().min(1),
@@ -197,6 +215,10 @@ async function callTool(o: GateOptions, name: unknown, args: unknown): Promise<{
       data: { ...r, cases: r.cases.map(({ file: _, ...c }) => c) },
     };
   }
+  if (name === CODE_TOOL.name && o.code !== undefined) {
+    const { id, text: words } = codeArgs.parse(args);
+    return checkCode({ ...o, code: o.code }, id && words ? { id, text: words } : undefined);
+  }
   throw new Error(`There is no tool called ${String(name)}.`);
 }
 
@@ -219,12 +241,12 @@ export async function answerMcp(o: GateOptions, message: unknown): Promise<Json 
           ? params.protocolVersion
           : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'contextcourt', version: '0.22.0' },
+        serverInfo: { name: 'contextcourt', version: '0.23.0' },
       });
     case 'ping':
       return reply({});
     case 'tools/list':
-      return reply({ tools: TOOLS });
+      return reply({ tools: o.code === undefined ? TOOLS : [...TOOLS, CODE_TOOL] });
     case 'tools/call':
       try {
         const r = await callTool(o, params.name, params.arguments ?? {});

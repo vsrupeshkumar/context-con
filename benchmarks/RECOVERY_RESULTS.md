@@ -10,12 +10,12 @@ Then another process, with no plan and no memory of the first, runs a resume. Th
 
 | Plan that died | Deaths tried | Left unfinished | Finished by resume | From the ruling on | Problems after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| STOP | 32 | 18 | 18 | 12 | 0 |
-| REVIEW | 30 | 16 | 16 | 10 | 0 |
+| STOP | 42 | 28 | 28 | 22 | 0 |
+| REVIEW | 40 | 26 | 26 | 20 | 0 |
 | CLEAR | 28 | 14 | 14 | 8 | 0 |
 | UNCHECKED | 28 | 14 | 14 | 8 | 0 |
 
-62 of 62 unfinished checks finished from the trace, over 118 deaths; 0 problems afterwards.
+82 of 82 unfinished checks finished from the trace, over 138 deaths; 0 problems afterwards.
 
 A death before the plan reaches Meko leaves nothing to finish. "From the ruling on" are the checks where the judge had
 ruled: they are filed as ruled, without searching or ruling again. A problem is a ruling the audit cannot reproduce, a

@@ -16,7 +16,7 @@ import { tryPlan } from './caseFile';
 import { recordVersions, type RecordOnFile } from './clerk';
 import type { MekoTools } from './client';
 import { isAgentName, planIn, runMekoCourt, rulingSentence } from './court';
-import { AGENTS, memoriesOn, nonEmpty, strings, writtenBy, type Memories, type SavedTurn } from './desk';
+import { AGENTS, findMemory, nonEmpty, strings, type SavedTurn } from './desk';
 import { readCourtTurns, sameCase, type CourtTurns } from './docket';
 import { openRecord, type GateOptions } from './gate';
 import { TENANT, byCodePoint, evidenceOf } from './record';
@@ -187,7 +187,12 @@ async function fileNow(
   const remember = version.hash === head;
   const prior =
     remember && conflict
-      ? await rulingInMemory(o.meko, datapackId, nonEmpty(j.repeat_of) ?? trial.receipt)
+      ? await rulingInMemory(
+          o.meko,
+          datapackId,
+          nonEmpty(j.repeat_of) ?? trial.receipt,
+          `${verdict}] ${sentence}`,
+        )
       : null;
   await fileRuling(o.meko, datapackId, {
     ...c,
@@ -209,10 +214,16 @@ async function fileNow(
 }
 
 /** The auditor's memory of a ruling: the one this check repeats, or the one it saved before it died. */
-async function rulingInMemory(meko: MekoTools, datapackId: string, receipt: string) {
-  const find = (m: Memories) => writtenBy(m, AGENTS.auditor, `[ruling ${receipt} `);
-  const shared = find(await memoriesOn(meko, datapackId, true));
-  if (shared) return { receipt, memoryId: shared, source: 'knowledge_base' as const };
-  const own = find(await memoriesOn(meko, datapackId, false));
-  return own ? { receipt, memoryId: own, source: 'memory' as const } : null;
+async function rulingInMemory(meko: MekoTools, datapackId: string, receipt: string, says: string) {
+  const start = `[ruling ${receipt} `;
+  for (const source of ['knowledge_base', 'memory'] as const) {
+    const m = await findMemory(meko, datapackId, {
+      promoted: source === 'knowledge_base',
+      agent: AGENTS.auditor,
+      query: `${start}${says}`,
+      is: ({ text }) => text.startsWith(start),
+    });
+    if (m) return { receipt, memoryId: m.id, source };
+  }
+  return null;
 }

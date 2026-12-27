@@ -110,7 +110,7 @@ const ARGS: Record<string, readonly string[]> = {
   conversation_list: ['datapack_id', 'conversation_id', 'agent_id', 'limit', 'offset'],
   conversation_get: ['conversation_id', 'agent_id', 'include_messages', 'limit', 'offset', 'datapack_id'],
   memory_get_by_id: ['memory_id', 'conversation_id', 'agent_id', 'datapack_id'],
-  memory_get_all: ['conversation_id', 'agent_id', 'datapack_id', 'promoted', 'page', 'page_size'],
+  memory_get_all: ['conversation_id', 'agent_id', 'datapack_id', 'promoted'],
 };
 
 /** Tools that take no conversation_id, or look a blank one up and find nothing. */
@@ -232,8 +232,6 @@ export class InMemoryMeko implements MekoTools {
       memory_ids: { type: 'array', items: { type: 'string' } },
       limit: { type: 'integer' },
       offset: { type: 'integer' },
-      page: { type: 'integer' },
-      page_size: { type: 'integer' },
       include_messages: { type: 'boolean' },
       promoted: { type: 'boolean' },
     };
@@ -411,12 +409,12 @@ export class InMemoryMeko implements MekoTools {
       case 'memory_get_all': {
         const datapack = this.datapack(args);
         const promoted = args.promoted === true;
-        const size = Math.min(Number(args.page_size ?? 20), 100);
-        const page = Number(args.page ?? 1);
+        // Meko 1.20261215.0 lists the 20 newest and takes no page; it still says how many pages there are.
+        const size = 20;
         const all = this.memories
           .filter((m) => m.datapack_id === datapack && !!m.chunk_id === promoted)
           .reverse();
-        const rows = all.slice((page - 1) * size, page * size).map((m) => ({
+        const rows = all.slice(0, size).map((m) => ({
           id: m.id,
           conversation_id: m.conversation_id,
           agent_id: m.agent_id,
@@ -428,7 +426,7 @@ export class InMemoryMeko implements MekoTools {
           criteria: { datapack_id: datapack, user_id: 'local' },
           [promoted ? 'promoted_memories' : 'memories']: rows,
           total: all.length,
-          page,
+          page: 1,
           page_size: size,
           total_pages: Math.ceil(all.length / size),
         };

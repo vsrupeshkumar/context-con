@@ -14,7 +14,7 @@ import { cpus } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Impact, SupportSets } from '../../src/meko/impact';
-import { STAND_IN_NAME } from '../../src/meko/standIn';
+import { serverOfRun } from './server';
 import { patchView } from '../../src/meko/patch';
 import { contract, digest, runContract, variant } from './patch';
 
@@ -235,13 +235,10 @@ try {
   expectThat('two at once agree', x!.receipt, y!.receipt);
   expectThat('and leave one ruling between them', 1, raced.rulings);
 
-  const info = reviewer.server as { name?: string } | undefined;
-  const kind = live && info?.name !== STAND_IN_NAME ? 'Meko' : 'stand-in server (not Meko)';
   const failed = expected.filter((e) => JSON.stringify(e.want) !== JSON.stringify(e.got));
   const out = {
     kind: 'contextcon-incident-run',
-    /** What answered: never call a stand-in Meko. */
-    server: { kind, name: info?.name ?? null },
+    server: serverOfRun(url, reviewer.server),
     ranAt: new Date().toISOString(),
     fixture: createHash('sha256')
       .update(readFileSync(resolve(HERE, 'fixtures/incident.json')))
@@ -266,7 +263,7 @@ try {
     expected: { total: expected.length, failed, all: expected.map((e) => e.what) },
   };
   writeFileSync(resolve(REPO, 'docs/contextcon/incident.json'), `${JSON.stringify(out, null, 1)}\n`);
-  console.log(`Ran against: ${kind}.`);
+  console.log(`Ran against: ${out.server.kind}.`);
   for (const c of [...first, ...second] as Array<Planned & { ruling: Obj; impact?: Impact | null }>)
     console.log(`${c.id.padEnd(4)} ${String(c.ruling.verdict).padEnd(10)} ${c.impact ? `-> ${c.impact.to} (${c.impact.effect})` : ''}`.padEnd(36) + c.title); // prettier-ignore
   for (const p of patches) console.log(`${p.name.padEnd(18)} ${p.view.words}`);

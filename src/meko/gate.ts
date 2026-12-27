@@ -24,6 +24,8 @@ export interface GateOptions {
   now?: Date;
   /** How long the hook waits for Meko, in milliseconds, before the plan goes on unchecked. */
   deadlineMs?: number;
+  /** The repository whose code may be run. Without it no code is, and the tool for it is not offered. */
+  code?: string;
 }
 
 export interface GateResult {

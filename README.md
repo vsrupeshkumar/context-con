@@ -74,10 +74,10 @@ claim it.
 | ------------------------------------- | ------------------------------------------------------------ |
 | **14 / 14** same verdict              | as reading the whole record, on **73% less** context         |
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
-| **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
+| **190 / 190** dead checks finished    | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1** shared ruling                   | from 50 processes checking one plan at once, on a stand-in   |
-| **1204 / 1204** unit tests            | and 39 browser tests                                         |
+| **1** shared ruling                   | from 50 processes checking one plan at the same moment       |
+| **1217 / 1217** unit tests            | and 39 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -88,7 +88,7 @@ each one through the check, with five other real projects ([data and limits](ben
 
 **Then** http://localhost:4173/#/app/incident. A $3,000 refund would have skipped
 approval because an agent followed yesterday's rule. The page shows what changed, which plans it touched, and the test that
-checks the fix. It was recorded on a [stand-in server, not Meko](docs/contextcon/INCIDENT.md).
+checks the fix. It was [recorded on a local Meko server](docs/contextcon/INCIDENT.md).
 
 Entered in **ContextCon 2026–27** (Meko + YugabyteDB), theme 07 _Show Your Work_ ·
 [Submission](docs/contextcon/SUBMISSION.md) · [Architecture](docs/contextcon/ARCHITECTURE.md) ·
@@ -528,14 +528,14 @@ runs on YugabyteDB) with the fictional Northwind record: 31 decisions and 14 pla
 | Measure                                              | Northwind                                 | Science (36 dated decisions, 20 answers)            |
 | ---------------------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
 | Verdicts                                             | STOP 9 · REVIEW 1 · CLEAR 3 · UNCHECKED 1 | STOP 10 · REVIEW 1 · CLEAR 9 · UNCHECKED 0          |
-| Tokens the judge read vs stuffing the whole record   | 1,768 vs 6,581 (73.1% fewer)              | 2,957 vs 9,123 (67.6% fewer)                        |
+| Tokens the judge read vs stuffing the whole record   | 1,765 vs 6,581 (73.2% fewer)              | 2,957 vs 9,123 (67.6% fewer)                        |
 | Same verdict as reading the whole record             | 14 / 14                                   | 20 / 20                                             |
 | Matches the reviewer's answer                        | 13 / 14 (the miss is a REVIEW)            | 19 / 20 (the miss, the abc conjecture, is a REVIEW) |
 | Labelled contradictions let through as CLEAR         | 0                                         | 0                                                   |
 | Rulings remembered / promoted to shared knowledge    | 8 / 7                                     | 11 / 10                                             |
 | Repeats recognized from another agent's ruling       | 2 / 2                                     | none in this set                                    |
 | Rulings rebuilt from Meko alone, in a second process | 14 / 14                                   | 20 / 20                                             |
-| Killed checks finished from the trace                | 57 / 57, over 113 ways to die             | not run                                             |
+| Killed checks finished from the trace                | 190 / 190, over 240 deaths                | not run                                             |
 
 Tokens are estimated at 4 characters each, the same rule for both arms, and count only the context the judge
 is given. The judge is a deterministic engine, so no model tokens are spent or saved by the check itself.
@@ -675,7 +675,7 @@ for your decision. **Download report** saves the results as JSON. Covered by `se
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko))                                             |
 | Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                                                                          |
-| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1204 / 1204 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                                                                      |
+| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1217 / 1217 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                                                                      |
 | Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time)); `prove` finds approved code that a changed decision put out of date |
 | Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script                                                 |
 
@@ -683,7 +683,7 @@ Theme 07's expected outcomes: a multi-agent system that makes real decisions (14
 agents per run); traces for 10 or more decisions (14 per run); an "explain this decision" walkthrough
 for a non-technical reader (every decision in the report); an audit report generated from trace data
 (`AUDIT_REPORT.md`, rewritten by every run); replaying from a trace (every decision, every run); resuming a failed
-check from its trace (`npm run bench:recovery`, 57 of 57 on a live local Meko).
+check from its trace (`npm run bench:recovery -- --live`, 190 of 190 on a local Meko).
 
 ## Develop and test
 
@@ -704,14 +704,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1204 / 1204** (109 files) · coverage thresholds in CI                                                     |
+| Unit tests            | **1217 / 1217** (112 files) · coverage thresholds in CI                                                     |
 | Browser               | 39 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1204 / 1204 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1217 / 1217 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -733,29 +733,30 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Status: what is real and what is not yet
 
-| Claim                                     | Status                                                                                                                                                |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                                             |
-| The court, audit, recall and gate on Meko | Run live against a **local Meko server** on 0.17, not since; all 34 recorded rulings replay the same on 0.19                                          |
-| The refund incident                       | Run on a **stand-in server, not Meko**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                                            |
-| `prove`: code held to a decision          | Tested on real git repositories made by the tests, and recorded on a **stand-in** (`npm run demo:code`). One figure per decision; no outside user yet |
-| One ruling from many checks at once       | 50 processes on a **stand-in**. It rests on Meko keeping one turn per `seed`; not yet tried under load on Meko itself                                 |
-| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                                        |
-| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                                 |
-| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                                               |
-| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet                                |
-| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured**                  |
-| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                                       |
-| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                                     |
-| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                                          |
-| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                                            |
+| Claim                                     | Status                                                                                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                                                      |
+| The court, audit, recall and gate on Meko | Run live against a **local Meko server** (1.20261215.0) on 0.23; all 34 recorded rulings replay the same                                                       |
+| The refund incident                       | Run on a **local Meko server**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                                                             |
+| `prove`: code held to a decision          | Tested on real git repositories made by the tests, and recorded on a **local Meko server** (`npm run demo:code`). One figure per decision; no outside user yet |
+| One ruling from many checks at once       | 50 processes on a **local Meko server**. It rests on Meko keeping one turn per `seed`; not yet tried on Meko Cloud                                             |
+| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                                                 |
+| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                                          |
+| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                                                        |
+| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet                                         |
+| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured**                           |
+| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                                                |
+| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                                              |
+| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                                                   |
+| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                                                     |
 
 ## Releases
 
-Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.23.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.23.0  | 2026-12-27 | Coding agents can run the code check themselves; long records read right on Meko      |
 | 0.22.0  | 2026-12-27 | `prove`: find the code a changed decision broke, and write the failing test           |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |

@@ -243,36 +243,116 @@ export interface Memories {
   complete: boolean;
 }
 
-/** The memory one agent already wrote that starts with these words, or null. */
-export const writtenBy = (m: Memories, agent: string, start: string): string | null =>
-  [...m.texts].find(([id, t]) => m.writers.get(id) === agent && t.startsWith(start))?.[0] ?? null;
-
 /**
  * The memories on the datapack by id: the ones promoted into shared knowledge, or the rest.
- * A Meko that takes no page gives only the first; then the list is not complete.
+ * Meko lists the 20 newest and says how many there are, so on a busy datapack the list is
+ * not complete. To look for one memory, use `findMemory`: absent here is not gone.
  */
 export async function memoriesOn(meko: MekoTools, datapackId: string, promoted: boolean): Promise<Memories> {
+  const reply = asJson(
+    await meko.call('memory_get_all', {
+      datapack_id: datapackId,
+      conversation_id: SERVICE_CONVERSATION,
+      promoted,
+    }),
+  );
+  const listed = promoted ? reply.promoted_memories : reply.memories;
   const texts = new Map<string, string>();
   const writers = new Map<string, string>();
-  const base = { datapack_id: datapackId, conversation_id: SERVICE_CONVERSATION, promoted };
-  for (let page = 1; ; page++) {
-    let reply: Json;
-    try {
-      reply = asJson(await meko.call('memory_get_all', page === 1 ? base : { ...base, page, page_size: 20 }));
-    } catch (e) {
-      // An older or local Meko takes no page: the first reply is all it gives.
-      if (page > 1 && e instanceof MekoError) return { texts, writers, complete: false };
-      throw e;
-    }
-    const listed = promoted ? reply.promoted_memories : reply.memories;
-    const rows = Array.isArray(listed) ? listed.map(asJson) : [];
-    for (const r of rows) {
-      const id = nonEmpty(r.id);
-      if (!id) continue;
-      texts.set(id, String(r.data ?? r.memory ?? ''));
-      writers.set(id, String(r.agent_id ?? ''));
-    }
-    if (rows.length === 0 || page >= Number(reply.total_pages ?? 1))
-      return { texts, writers, complete: texts.size >= Number(reply.total ?? 0) };
+  for (const r of Array.isArray(listed) ? listed.map(asJson) : []) {
+    const id = nonEmpty(r.id);
+    if (!id) continue;
+    texts.set(id, String(r.data ?? r.memory ?? ''));
+    writers.set(id, String(r.agent_id ?? ''));
   }
+  return { texts, writers, complete: texts.size >= Number(reply.total ?? 0) };
+}
+
+export type HitSource = 'memory' | 'knowledge_base';
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+export interface ContextHit {
+  id: string;
+  text: string;
+  score: number | null;
+  /** The agent that wrote it, when Meko says. */
+  agentId: string | null;
+  source: HitSource;
+}
+
+/**
+ * The memories a context_search returned: the memory bucket in Meko's order,
+ * then the knowledge base, where a promoted memory lives on as a chunk whose
+ * `metadata_filters` name the memory and its writer. An uploaded document's
+ * chunk is not a memory and is left out.
+ */
+export function contextHits(reply: unknown): ContextHit[] {
+  const results = ((reply ?? {}) as Json).results as Json | null | undefined;
+  const out: ContextHit[] = [];
+  const memory = results?.memory;
+  if (Array.isArray(memory)) {
+    for (const it of memory as Json[]) {
+      const text = nonEmpty(it.memory) ?? nonEmpty(it.text);
+      const id = nonEmpty(it.id);
+      if (text && id)
+        out.push({ id, text, score: num(it.score), agentId: nonEmpty(it.agent_id), source: 'memory' });
+    }
+  }
+  const kb = results?.knowledge_base;
+  if (Array.isArray(kb)) {
+    for (const it of kb as Json[]) {
+      const f =
+        it.metadata_filters && typeof it.metadata_filters === 'object' ? (it.metadata_filters as Json) : null;
+      if (f && f.source !== undefined && f.source !== 'memory') continue;
+      const text = nonEmpty(it.chunk_text) ?? nonEmpty(it.text);
+      const id = nonEmpty(f?.memory_id) ?? nonEmpty(it.id);
+      if (text && id)
+        out.push({
+          id,
+          text,
+          score: num(it.rerank_score) ?? num(it.score),
+          agentId: nonEmpty(f?.agent_id),
+          source: 'knowledge_base',
+        });
+    }
+  }
+  return out;
+}
+
+export interface FoundMemory {
+  id: string;
+  text: string;
+}
+/**
+ * One memory an agent wrote, among the shared ones or the rest. It is looked up in the list first.
+ * When the list stops short of the whole datapack, Meko is searched for its words, and only a
+ * memory that `is` accepts counts: a search decides where to look, never what was found.
+ */
+export async function findMemory(
+  meko: MekoTools,
+  datapackId: string,
+  o: {
+    promoted: boolean;
+    agent: string;
+    /** What to search for: the memory's own words, or as many of them as are known. */
+    query: string;
+    is: (m: FoundMemory) => boolean;
+    /** The list, when the caller has read it already. */
+    listed?: Memories;
+  },
+): Promise<FoundMemory | null> {
+  const list = o.listed ?? (await memoriesOn(meko, datapackId, o.promoted));
+  for (const [id, text] of list.texts)
+    if (list.writers.get(id) === o.agent && o.is({ id, text })) return { id, text };
+  if (list.complete) return null;
+  const source: HitSource = o.promoted ? 'knowledge_base' : 'memory';
+  const reply = await meko.call('context_search', {
+    query: o.query,
+    datapack_id: datapackId,
+    agent_id: o.agent,
+    conversation_id: SERVICE_CONVERSATION,
+    force_source: source,
+    limit: 20,
+  });
+  const hit = contextHits(reply).find((h) => h.source === source && h.agentId === o.agent && o.is(h));
+  return hit ? { id: hit.id, text: hit.text } : null;
 }

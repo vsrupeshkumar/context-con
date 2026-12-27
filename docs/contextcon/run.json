@@ -1,16 +1,16 @@
 {
-  "madeAt": "2026-12-23T15:25:09.076Z",
+  "madeAt": "2026-12-27T10:59:16.123Z",
   "vocabulary": "team",
   "run": {
     "endpoint": "http://127.0.0.1:7777/mcp",
-    "datapackId": "a480063b-a504-4ba1-a51d-592509422dd8",
-    "datapackName": "northwind-0017",
+    "datapackId": "69a2421f-284d-418a-b444-f11aeca8b8df",
+    "datapackName": "contextcourt-decisions",
     "datapackCreated": true,
     "decisionsOnRecord": 31,
     "recordAdded": 31,
     "recordChanged": 0,
     "recordVersion": 1,
-    "recordManifest": "b63358ba4910e145e51b76b0b86f3f959c91cc3b968ce6b3ae1245db93621164",
+    "recordManifest": "5a41cc66db62585e561e855745ef95e515ec9a095775e172e30e40625d53a3e8",
     "ranAt": "2026-10-28T00:00:00.000Z",
     "decisions": [
       {
@@ -24,42 +24,42 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
-            "score": 0.6983862896588183
+            "score": 0.7877700965076359
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.4165758374051971
+            "score": 0.4130346449024399
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.3730875849723816
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
+            "decisionId": "DEC-107",
+            "score": 0.3473318603360462
+          },
+          {
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.3459881544113159
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.34392035007476807
           },
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
-            "decisionId": "DEC-107",
-            "score": 0.3164678580679666
-          },
-          {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
             "score": 0.26805663108825684
           },
           {
-            "memoryId": "1d7108c0-e7e7-44c3-9852-3c74b7c322ad",
+            "memoryId": "b26c5fc1-1e25-4149-9515-7e61c8235c87",
             "decisionId": "DEC-120",
             "score": 0.25972574949264526
           }
@@ -104,18 +104,22 @@
             "tokens_sent": 4800,
             "tokens_saved": 5200
           },
-          "tokens_saved": 5200
+          "conversation": {
+            "tokens_sent": 1000,
+            "tokens_saved": 9000
+          },
+          "tokens_saved": 4200
         },
         "matchQuality": null,
         "conversations": {
-          "author": "42387019fe75fa0f227b3140dc39a541",
-          "judge": "8f1d49ad64ade6038dfcaad324d9104d",
-          "auditor": "85c83841fda1be930856223167e4e300"
+          "author": "b8a480661f5ba9494bd218a7b621bde8",
+          "judge": "2ecbbd76c6c4c30c284bec36f0e9c490",
+          "auditor": "b348b0720033d0563ef55d29cd75955d"
         },
-        "rulingMemoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+        "rulingMemoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
         "promoted": true,
-        "artifactHash": "a74a608c3c709beb71ced246c4ce4fb492c49bb0cad39d631fea498454322c8a",
-        "latencyMs": 137,
+        "artifactHash": "ccc49e4feda3394b57cd8804ccdb8d5a996e3ab0f90a3fa1dca10f2076570acc",
+        "latencyMs": 239,
         "steps": [
           {
             "agent": "claude-code",
@@ -125,7 +129,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-101, DEC-122, DEC-119, DEC-104, DEC-127, DEC-107, DEC-115, DEC-120."
+            "detail": "8 decision(s): DEC-101, DEC-122, DEC-119, DEC-107, DEC-104, DEC-127, DEC-115, DEC-120."
           },
           {
             "agent": "contextcourt-judge",
@@ -160,49 +164,49 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "164e414b-bcb3-411f-be79-972bca8fe018",
+            "memoryId": "ffb99024-dc01-44f4-beb0-bed9d789d834",
             "decisionId": "DEC-102",
-            "score": 0.9270755180739351
+            "score": 0.8262979666986576
           },
           {
-            "memoryId": "e45381e8-af17-47d4-b965-ea59065deefc",
+            "memoryId": "e2d4aab5-2afc-49ce-b75a-1add36c50cc8",
             "decisionId": "DEC-117",
-            "score": 0.549951076186741
+            "score": 0.5639829058221097
           },
           {
-            "memoryId": "46463b47-d2b7-4e2f-8759-73828d23a92b",
+            "memoryId": "9a3159eb-1756-4597-9924-e9c6fa9b1afb",
             "decisionId": "DEC-125",
-            "score": 0.5290287651649446
+            "score": 0.5430663919702775
           },
           {
-            "memoryId": "efdb45d6-9494-431d-a3a7-0d0afe647ccb",
+            "memoryId": "7575c4e6-708b-42cd-a861-d235fe178953",
             "decisionId": "DEC-130",
-            "score": 0.4998988505969888
+            "score": 0.5139306802323576
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.4932456978193253
+            "score": 0.5072833246246583
           },
           {
-            "memoryId": "1f098f73-9e9e-45d4-9a0d-f76fe62a2dbf",
+            "memoryId": "966b82be-0e5d-4c70-ac53-b767800b4d58",
             "decisionId": "DEC-110",
-            "score": 0.48603904923114477
+            "score": 0.5000766760364778
           },
           {
-            "memoryId": "2a6667fd-6cad-44d6-8857-823b540c66cb",
+            "memoryId": "1f2cc3b7-e401-4752-8134-b450996cecd7",
             "decisionId": "DEC-109",
             "score": 0.3865882158279419
           },
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
             "score": 0.3417639136314392
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -252,18 +256,22 @@
             "tokens_sent": 4800,
             "tokens_saved": 0
           },
+          "conversation": {
+            "tokens_sent": 1000,
+            "tokens_saved": 0
+          },
           "tokens_saved": 0
         },
         "matchQuality": null,
         "conversations": {
-          "author": "0bba3d37fb223ae5aaada6462c2885ec",
-          "judge": "634de5e87764c5ca4bcc1351175454cb",
-          "auditor": "35151caabdf09b02e23131aa932a9611"
+          "author": "207da63620320ddff72110321b3fd785",
+          "judge": "250972be248c134ca16db4ad7a446b1c",
+          "auditor": "bba184b50d3c757ac419283c389c5fc0"
         },
-        "rulingMemoryId": "d44553ce-cace-4c78-a662-c42a9e1ffef4",
+        "rulingMemoryId": "e8f06272-0648-4ba8-a387-db9f5bdca7c7",
         "promoted": true,
-        "artifactHash": "413f96bd06e972e912e30464c818d823adb2d1bb37fc78392420069910aca1bf",
-        "latencyMs": 124,
+        "artifactHash": "fda294219d17328e4b14a8393c0d4cf70c30394368aff1ac69d8bbdd6ee53e04",
+        "latencyMs": 233,
         "steps": [
           {
             "agent": "cursor",
@@ -308,44 +316,44 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "69d745a5-f085-407a-9616-d59e560a18a6",
+            "memoryId": "a9829cc3-0d65-4d93-821e-5c21eba30fa2",
             "decisionId": "DEC-103",
-            "score": 0.6510587935168906
+            "score": 0.7886469056814711
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
-            "score": 0.32791683740561695
+            "score": 0.418587213863207
           },
           {
-            "memoryId": "3260861e-bf77-45e0-99f4-71d1e00b4d84",
+            "memoryId": "fb6c77b4-4547-40c1-8629-7c475fff2aca",
             "decisionId": "DEC-128",
-            "score": 0.3246065295452425
+            "score": 0.41527690600283257
           },
           {
-            "memoryId": "c33b8d89-94ef-4f60-ab79-85ea07233ddd",
+            "memoryId": "9b62fc4f-b324-4074-b4f2-66188282d7e0",
             "decisionId": "DEC-121",
-            "score": 0.31709956295436115
+            "score": 0.4077699394119512
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
-            "decisionId": "DEC-115",
-            "score": 0.291842785845632
-          },
-          {
-            "memoryId": "298fc141-efa7-4255-9921-6286ec7fd44e",
+            "memoryId": "3985e38d-0ff3-4787-a200-f45177e21c75",
             "decisionId": "DEC-131",
-            "score": 0.28892863459532947
+            "score": 0.37959901105291954
           },
           {
-            "memoryId": "2831230d-369f-4642-b9be-adba4829bc92",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
+            "decisionId": "DEC-115",
+            "score": 0.37747722904266645
+          },
+          {
+            "memoryId": "22815362-08f8-4bdf-9c84-95b73152e9ad",
             "decisionId": "DEC-114",
-            "score": 0.28616782761656706
+            "score": 0.3718022708136015
           },
           {
-            "memoryId": "0adb2399-3a05-4ec0-a754-a04259ade4de",
+            "memoryId": "b5d233d5-3e69-4071-b064-f4d9158be26d",
             "decisionId": "DEC-124",
-            "score": 0.27899510732449684
+            "score": 0.3599236303533872
           }
         ],
         "priorRulings": [],
@@ -392,14 +400,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "fb480550b8a3f609c319af4204cd92f2",
-          "judge": "c138adf01c7146ab926c40db16e42d21",
-          "auditor": "f5f73c4ce0d4a03c15f6d224dd31fdcd"
+          "author": "9fc671b399d5020ca87f5949428b77e0",
+          "judge": "177343a886abf8a0831af989e37e84d6",
+          "auditor": "d1b59694f6e1b9759440ce35b6b50825"
         },
-        "rulingMemoryId": "98bc7ebd-2bd3-4568-9bb2-9bf2476a081c",
+        "rulingMemoryId": "757976c9-4f9c-4f5b-a90e-492624ffad3a",
         "promoted": true,
-        "artifactHash": "36dc61de3e8d7714862b71e1b74d7653f46ae36f82476bc564856853aed2d802",
-        "latencyMs": 128,
+        "artifactHash": "dfc0d92e0b671f02b262a437b72f366cc6716feeb3ae8f8c34ac2a5ad1c2104c",
+        "latencyMs": 164,
         "steps": [
           {
             "agent": "codex",
@@ -409,7 +417,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-103, DEC-104, DEC-128, DEC-121, DEC-115, DEC-131, DEC-114, DEC-124."
+            "detail": "8 decision(s): DEC-103, DEC-104, DEC-128, DEC-121, DEC-131, DEC-115, DEC-114, DEC-124."
           },
           {
             "agent": "contextcourt-judge",
@@ -444,49 +452,49 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "8526ffa0-fae9-4f6a-99df-d6e5b3a64160",
+            "memoryId": "6f386345-99ef-42ec-8217-cfaa57813e36",
             "decisionId": "DEC-105",
-            "score": 0.8024322521973658
+            "score": 0.8535885131483671
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.4268647625129868
+            "score": 0.42415197116092096
           },
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
             "decisionId": "DEC-107",
             "score": 0.3568183183670044
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.35042011737823486
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.29607611894607544
           },
           {
-            "memoryId": "1d7108c0-e7e7-44c3-9852-3c74b7c322ad",
+            "memoryId": "b26c5fc1-1e25-4149-9515-7e61c8235c87",
             "decisionId": "DEC-120",
             "score": 0.29327189922332764
           },
           {
-            "memoryId": "91913157-bad5-4708-a3e6-531de8ae5d1f",
+            "memoryId": "c84ce94e-26d8-44f6-91b4-9d11b332473e",
             "decisionId": "DEC-112",
             "score": 0.2682255506515503
           },
           {
-            "memoryId": "e45381e8-af17-47d4-b965-ea59065deefc",
+            "memoryId": "e2d4aab5-2afc-49ce-b75a-1add36c50cc8",
             "decisionId": "DEC-117",
-            "score": 0.26596222787719787
+            "score": 0.2540660575661888
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -540,14 +548,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "42387019fe75fa0f227b3140dc39a541",
-          "judge": "1c6d69cd9e7d038232837894073fe129",
-          "auditor": "4bab548ed491f37c9b9c7d00c9b57b7d"
+          "author": "b8a480661f5ba9494bd218a7b621bde8",
+          "judge": "91fcc4f028c77982b082ada69707c87c",
+          "auditor": "362853e15e32a9da0920f2f97a059366"
         },
-        "rulingMemoryId": "e6d10390-1a02-4e39-94be-b7cffc55336e",
+        "rulingMemoryId": "acc1ed47-d11c-4ea6-8628-bfff7e7cd367",
         "promoted": true,
-        "artifactHash": "abd7b6626e6300fa98b090cf4f6c9e74c0e72c3c2959d4928cbdb90ffbb0a087",
-        "latencyMs": 132,
+        "artifactHash": "30f021ea1b1a74bd666462184afcd3b63fb43ff2296be957cca1e21fe369aa97",
+        "latencyMs": 209,
         "steps": [
           {
             "agent": "claude-code",
@@ -592,49 +600,49 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
             "decisionId": "DEC-107",
-            "score": 0.6725326897421418
+            "score": 0.7580122014396131
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.3854333758354187
           },
           {
-            "memoryId": "e45381e8-af17-47d4-b965-ea59065deefc",
+            "memoryId": "e2d4aab5-2afc-49ce-b75a-1add36c50cc8",
             "decisionId": "DEC-117",
             "score": 0.35393738746643066
           },
           {
-            "memoryId": "e22de323-bdfb-4e8c-8a25-a6d73da91e8e",
+            "memoryId": "973a38cc-7f73-4aaa-a122-e2b8ae67409a",
             "decisionId": "DEC-126",
             "score": 0.348965048789978
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.3444904685020447
           },
           {
-            "memoryId": "8526ffa0-fae9-4f6a-99df-d6e5b3a64160",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
+            "decisionId": "DEC-101",
+            "score": 0.320267281555099
+          },
+          {
+            "memoryId": "6f386345-99ef-42ec-8217-cfaa57813e36",
             "decisionId": "DEC-105",
             "score": 0.3050808310508728
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
             "score": 0.2908239960670471
-          },
-          {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
-            "decisionId": "DEC-101",
-            "score": 0.28525722128819037
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -692,14 +700,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "0bba3d37fb223ae5aaada6462c2885ec",
-          "judge": "8acd8578e5b206f5cfc0340be4887576",
-          "auditor": "fbf0cdd6480f06ac661bddd8bd85165a"
+          "author": "207da63620320ddff72110321b3fd785",
+          "judge": "c1c9ec96b53819561a0af1df8e8c9c6a",
+          "auditor": "f922a0dc28eaaaaace597ac8c8c3ed13"
         },
-        "rulingMemoryId": "25b60c71-7fa7-4e1d-8313-84b3fe8c5298",
+        "rulingMemoryId": "c00542ed-196a-47b5-a9b2-e577b2250718",
         "promoted": true,
-        "artifactHash": "99149160848587f2a3b8d32e3abcf1c570c68487b6524c40bcc25a04106a75b5",
-        "latencyMs": 140,
+        "artifactHash": "f990f5d9b8f37a35229dd4e4197d8bef9abebb58e4c180c8d62d2dd51531bce3",
+        "latencyMs": 216,
         "steps": [
           {
             "agent": "cursor",
@@ -709,7 +717,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-107, DEC-119, DEC-117, DEC-126, DEC-127, DEC-105, DEC-122, DEC-101; 1 earlier ruling(s): pc_f4e1bbced95709e5."
+            "detail": "8 decision(s): DEC-107, DEC-119, DEC-117, DEC-126, DEC-127, DEC-101, DEC-105, DEC-122; 1 earlier ruling(s): pc_f4e1bbced95709e5."
           },
           {
             "agent": "contextcourt-judge",
@@ -744,42 +752,42 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "14452e35-7902-4fae-bddf-8284be7104fd",
+            "memoryId": "f8b2c59b-04d9-4e93-80a5-04ef3b8dbc1a",
             "decisionId": "DEC-108",
-            "score": 0.8515246035873267
+            "score": 0.8526294295689912
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.23626017570495605
           },
           {
-            "memoryId": "e22de323-bdfb-4e8c-8a25-a6d73da91e8e",
+            "memoryId": "973a38cc-7f73-4aaa-a122-e2b8ae67409a",
             "decisionId": "DEC-126",
-            "score": 0.20612886374752518
+            "score": 0.21154930025027072
           },
           {
-            "memoryId": "fa5c8e4f-3b16-4399-8d9e-0004dd0eaf8f",
+            "memoryId": "d3c02b91-5b3f-4166-8570-ef0404248ecb",
             "decisionId": "DEC-116",
             "score": 0.17819744348526
           },
           {
-            "memoryId": "91913157-bad5-4708-a3e6-531de8ae5d1f",
+            "memoryId": "c84ce94e-26d8-44f6-91b4-9d11b332473e",
             "decisionId": "DEC-112",
             "score": 0.170074462890625
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
             "score": 0.13378554582595825
           },
           {
-            "memoryId": "6a0e9154-ebbe-4b35-9be0-f63f6f289f26",
+            "memoryId": "01d890c2-bc62-44a2-886c-395a18080687",
             "decisionId": "DEC-106",
             "score": 0.131108820438385
           },
           {
-            "memoryId": "c33b8d89-94ef-4f60-ab79-85ea07233ddd",
+            "memoryId": "9b62fc4f-b324-4074-b4f2-66188282d7e0",
             "decisionId": "DEC-121",
             "score": 0.12562978267669678
           }
@@ -828,14 +836,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "fb480550b8a3f609c319af4204cd92f2",
-          "judge": "fd104767335165bafa8581b1cd69ce98",
-          "auditor": "4ff895e3f550e76effc37a11d27f0681"
+          "author": "9fc671b399d5020ca87f5949428b77e0",
+          "judge": "77b032c3a8978bb0190cc4178935157f",
+          "auditor": "bb6b78b52e5a8dc675e1f89f7f30ca5f"
         },
-        "rulingMemoryId": "a57bce36-faaf-45f2-bc89-bc6f465a5e48",
+        "rulingMemoryId": "21886879-c661-41f3-bab5-4c08a9124043",
         "promoted": true,
-        "artifactHash": "9477c9bd8950072da966f5ea46a13e98245e91bbde732496d10c1a0fe1a7ef5c",
-        "latencyMs": 156,
+        "artifactHash": "a6a8f824b24b67fdad0ab17729adf6d1397ccb908a81f6b9bb2fa8cd2a72c519",
+        "latencyMs": 214,
         "steps": [
           {
             "agent": "codex",
@@ -880,49 +888,49 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "46463b47-d2b7-4e2f-8759-73828d23a92b",
+            "memoryId": "9a3159eb-1756-4597-9924-e9c6fa9b1afb",
             "decisionId": "DEC-125",
-            "score": 0.9299832709600451
+            "score": 0.9314632724140572
           },
           {
-            "memoryId": "1f098f73-9e9e-45d4-9a0d-f76fe62a2dbf",
+            "memoryId": "966b82be-0e5d-4c70-ac53-b767800b4d58",
             "decisionId": "DEC-110",
-            "score": 0.4257319468548004
+            "score": 0.4406091881550933
           },
           {
-            "memoryId": "164e414b-bcb3-411f-be79-972bca8fe018",
+            "memoryId": "ffb99024-dc01-44f4-beb0-bed9d789d834",
             "decisionId": "DEC-102",
-            "score": 0.4023596397241401
+            "score": 0.4183730346033693
           },
           {
-            "memoryId": "e45381e8-af17-47d4-b965-ea59065deefc",
+            "memoryId": "e2d4aab5-2afc-49ce-b75a-1add36c50cc8",
             "decisionId": "DEC-117",
-            "score": 0.3966381906790464
+            "score": 0.4120853678594235
           },
           {
-            "memoryId": "efdb45d6-9494-431d-a3a7-0d0afe647ccb",
+            "memoryId": "7575c4e6-708b-42cd-a861-d235fe178953",
             "decisionId": "DEC-130",
-            "score": 0.3963368891997068
+            "score": 0.4117840663800839
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.3893904137899582
+            "score": 0.4042676550902511
           },
           {
-            "memoryId": "3c0f1a52-b7e0-4f6f-9077-ab4ecdcb7681",
+            "memoryId": "d2568516-c841-4f8c-8bb0-4bdde89774bf",
             "decisionId": "DEC-113",
             "score": 0.2947966456413269
           },
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
             "score": 0.27572691440582275
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "d44553ce-cace-4c78-a662-c42a9e1ffef4",
+            "memoryId": "e8f06272-0648-4ba8-a387-db9f5bdca7c7",
             "receipt": "pc_d6c8689d586c9230",
             "verdict": "STOP",
             "text": "The plan says \"The approval threshold for refund is $25,000.\" but decision DEC-102 says \"The approval threshold for refund is $5,000.\". opposing explicit claims from distinct sources",
@@ -980,14 +988,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "42387019fe75fa0f227b3140dc39a541",
-          "judge": "e28851c5f3b4160e548e04281ebb0f9c",
-          "auditor": "4ed90a67fbf91692ece1ec27d49a6a76"
+          "author": "b8a480661f5ba9494bd218a7b621bde8",
+          "judge": "462579d775cad682fd0c753c7d37e63d",
+          "auditor": "3f5efbe945967daab9db8887ef6bc44b"
         },
-        "rulingMemoryId": "0ec60d1a-8e6b-4290-87d2-476a059daa6e",
+        "rulingMemoryId": "a59db880-4d58-4187-a30f-548915ca5d15",
         "promoted": true,
-        "artifactHash": "a9ac18d703412fc361429f14d02f6aa3456f2fab14c362dd65b8e38eb9780629",
-        "latencyMs": 145,
+        "artifactHash": "fe73dfd3f4fcb12e48ac0920089e61b24b19ae19fefe1c907543fe9adf3fda69",
+        "latencyMs": 287,
         "steps": [
           {
             "agent": "claude-code",
@@ -1032,56 +1040,56 @@
         "baselineVerdict": "CLEAR",
         "retrieved": [
           {
-            "memoryId": "6a0e9154-ebbe-4b35-9be0-f63f6f289f26",
+            "memoryId": "01d890c2-bc62-44a2-886c-395a18080687",
             "decisionId": "DEC-106",
-            "score": 0.8940593012751308
+            "score": 0.9011541130043476
           },
           {
-            "memoryId": "cadb1b3f-3faf-4454-bc6a-3d7e881d845c",
-            "decisionId": "DEC-123",
-            "score": 0.33653262299847386
-          },
-          {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
-            "score": 0.3084185903210481
+            "score": 0.44051334209852755
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "6f386345-99ef-42ec-8217-cfaa57813e36",
+            "decisionId": "DEC-105",
+            "score": 0.40612677989413243
+          },
+          {
+            "memoryId": "1f2cc3b7-e401-4752-8134-b450996cecd7",
+            "decisionId": "DEC-109",
+            "score": 0.3837192333613041
+          },
+          {
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.30467188358306885
           },
           {
-            "memoryId": "8526ffa0-fae9-4f6a-99df-d6e5b3a64160",
-            "decisionId": "DEC-105",
-            "score": 0.2862254038959008
+            "memoryId": "a0bffc19-698f-4ade-85b9-8a36d4806604",
+            "decisionId": "DEC-123",
+            "score": 0.3019525096530935
           },
           {
-            "memoryId": "2a6667fd-6cad-44d6-8857-823b540c66cb",
-            "decisionId": "DEC-109",
-            "score": 0.27499179163843557
-          },
-          {
-            "memoryId": "14452e35-7902-4fae-bddf-8284be7104fd",
+            "memoryId": "f8b2c59b-04d9-4e93-80a5-04ef3b8dbc1a",
             "decisionId": "DEC-108",
             "score": 0.2528741955757141
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.24842774868011475
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "e6d10390-1a02-4e39-94be-b7cffc55336e",
+            "memoryId": "acc1ed47-d11c-4ea6-8628-bfff7e7cd367",
             "receipt": "pc_b7e78da56ad221df",
             "verdict": "STOP",
             "text": "The plan says \"A wire transfer above $50,000 does not require additional approval.\" but decision DEC-105 says \"wire transfer above $10,000 must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
             "source": "knowledge_base"
           },
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -1124,22 +1132,18 @@
             "tokens_sent": 4800,
             "tokens_saved": 0
           },
-          "conversation": {
-            "tokens_sent": 1000,
-            "tokens_saved": 1000
-          },
-          "tokens_saved": 0
+          "tokens_saved": 200
         },
         "matchQuality": null,
         "conversations": {
-          "author": "0bba3d37fb223ae5aaada6462c2885ec",
-          "judge": "4b3d05bfe7b704d60af59a8a9a91c001",
-          "auditor": "7af7f20ebf26029af1cbc6a317cabb08"
+          "author": "207da63620320ddff72110321b3fd785",
+          "judge": "2ade9bdcf328353e6cacb206ef8031c3",
+          "auditor": "8c8dc7d3cc8fc0487f46a64bb3998568"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "0171d80ad8ad8d1059003dea9a1376e548f06c6544af0598cdf15664f1cd769c",
-        "latencyMs": 155,
+        "artifactHash": "ff1044fd9c5fe007afe9041517aa43388f671a3c7d31e346eb3f0169fe9e0358",
+        "latencyMs": 200,
         "steps": [
           {
             "agent": "cursor",
@@ -1149,7 +1153,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-106, DEC-123, DEC-101, DEC-104, DEC-105, DEC-109, DEC-108, DEC-119; 2 earlier ruling(s): pc_b7e78da56ad221df, pc_f4e1bbced95709e5."
+            "detail": "8 decision(s): DEC-106, DEC-101, DEC-105, DEC-109, DEC-104, DEC-123, DEC-108, DEC-119; 2 earlier ruling(s): pc_b7e78da56ad221df, pc_f4e1bbced95709e5."
           },
           {
             "agent": "contextcourt-judge",
@@ -1170,53 +1174,53 @@
         "expected": "CONSISTENT",
         "verdict": "CLEAR",
         "summary": "Clear: 1 claim checked against 8 recorded sources; nothing conflicts.",
-        "receipt": "pc_b428579d925254b8",
+        "receipt": "pc_d1636bef60d98d67",
         "baselineVerdict": "CLEAR",
         "retrieved": [
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
-            "score": 0.9341277509844763
+            "score": 0.9433321570312573
           },
           {
-            "memoryId": "c33b8d89-94ef-4f60-ab79-85ea07233ddd",
+            "memoryId": "9b62fc4f-b324-4074-b4f2-66188282d7e0",
             "decisionId": "DEC-121",
-            "score": 0.3501746064931589
+            "score": 0.44961193126603
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
-            "score": 0.33759468840340906
+            "score": 0.43168854338526325
           },
           {
-            "memoryId": "69d745a5-f085-407a-9616-d59e560a18a6",
+            "memoryId": "a9829cc3-0d65-4d93-821e-5c21eba30fa2",
             "decisionId": "DEC-103",
-            "score": 0.32247224514786776
+            "score": 0.42190956992073886
           },
           {
-            "memoryId": "3260861e-bf77-45e0-99f4-71d1e00b4d84",
+            "memoryId": "fb6c77b4-4547-40c1-8629-7c475fff2aca",
             "decisionId": "DEC-128",
-            "score": 0.31825816695992526
+            "score": 0.41769549173279635
           },
           {
-            "memoryId": "298fc141-efa7-4255-9921-6286ec7fd44e",
+            "memoryId": "3985e38d-0ff3-4787-a200-f45177e21c75",
             "decisionId": "DEC-131",
-            "score": 0.3152043378860193
+            "score": 0.4146416626588904
           },
           {
-            "memoryId": "2831230d-369f-4642-b9be-adba4829bc92",
+            "memoryId": "22815362-08f8-4bdf-9c84-95b73152e9ad",
             "decisionId": "DEC-114",
-            "score": 0.29033897863606745
+            "score": 0.38443283361792163
           },
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
-            "decisionId": "DEC-101",
-            "score": 0.2867494225502014
+            "memoryId": "b5d233d5-3e69-4071-b064-f4d9158be26d",
+            "decisionId": "DEC-124",
+            "score": 0.36894051034826847
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "98bc7ebd-2bd3-4568-9bb2-9bf2476a081c",
+            "memoryId": "757976c9-4f9c-4f5b-a90e-492624ffad3a",
             "receipt": "pc_161d938d69c0a401",
             "verdict": "STOP",
             "text": "The plan says \"The ledger service is owned by @bob.\" but decision DEC-103 says \"The ledger service is owned by @maria.\". opposing explicit claims from distinct sources",
@@ -1247,7 +1251,7 @@
             }
           ]
         },
-        "tokensSent": 102,
+        "tokensSent": 97,
         "tokensStuffed": 466,
         "mekoTokenSavings": {
           "total_tokens": 1000,
@@ -1267,14 +1271,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "fb480550b8a3f609c319af4204cd92f2",
-          "judge": "5c3d5bd7433423ee59705fbc414403a8",
-          "auditor": "61756cbab22ab7cf8d90830d39f57a01"
+          "author": "9fc671b399d5020ca87f5949428b77e0",
+          "judge": "9d7e6bee2c29b188289d033d5442840c",
+          "auditor": "3ee2edc21932d01bf0ed84611cd42577"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "766c689aa04f4cf14c79925493fa49b7b095a89a37ee6dcf2cf7c305beaacf0a",
-        "latencyMs": 118,
+        "artifactHash": "cba9c26f2ae4d7836dbbcefbbcc2ee69ce5382badaaefe3933ef109de7869a88",
+        "latencyMs": 262,
         "steps": [
           {
             "agent": "codex",
@@ -1284,7 +1288,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-104, DEC-121, DEC-115, DEC-103, DEC-128, DEC-131, DEC-114, DEC-101; 1 earlier ruling(s): pc_161d938d69c0a401."
+            "detail": "8 decision(s): DEC-104, DEC-121, DEC-115, DEC-103, DEC-128, DEC-131, DEC-114, DEC-124; 1 earlier ruling(s): pc_161d938d69c0a401."
           },
           {
             "agent": "contextcourt-judge",
@@ -1294,7 +1298,7 @@
           {
             "agent": "contextcourt-auditor",
             "action": "stored the receipt (artifact_put)",
-            "detail": "pc_b428579d925254b8.json"
+            "detail": "pc_d1636bef60d98d67.json"
           }
         ]
       },
@@ -1305,60 +1309,60 @@
         "expected": "CONSISTENT",
         "verdict": "REVIEW",
         "summary": "Review: 1 possible conflict with the record needs a person to decide.",
-        "receipt": "pc_286334057d26f619",
+        "receipt": "pc_3595fc38f001ca7d",
         "baselineVerdict": "REVIEW",
         "retrieved": [
           {
-            "memoryId": "2a6667fd-6cad-44d6-8857-823b540c66cb",
+            "memoryId": "1f2cc3b7-e401-4752-8134-b450996cecd7",
             "decisionId": "DEC-109",
-            "score": 0.7676535714999111
+            "score": 0.8596735492218605
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.355770468711853
           },
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
             "decisionId": "DEC-107",
             "score": 0.29653400182724
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.2625228762626648
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.25696349143981934
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
             "score": 0.23601210117340088
           },
           {
-            "memoryId": "69d745a5-f085-407a-9616-d59e560a18a6",
+            "memoryId": "a9829cc3-0d65-4d93-821e-5c21eba30fa2",
             "decisionId": "DEC-103",
             "score": 0.23382878303527832
           },
           {
-            "memoryId": "1d7108c0-e7e7-44c3-9852-3c74b7c322ad",
-            "decisionId": "DEC-120",
-            "score": 0.22415852546691895
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
+            "decisionId": "DEC-101",
+            "score": 0.2274429858757237
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
             "source": "knowledge_base"
           },
           {
-            "memoryId": "e6d10390-1a02-4e39-94be-b7cffc55336e",
+            "memoryId": "acc1ed47-d11c-4ea6-8628-bfff7e7cd367",
             "receipt": "pc_b7e78da56ad221df",
             "verdict": "STOP",
             "text": "The plan says \"A wire transfer above $50,000 does not require additional approval.\" but decision DEC-105 says \"wire transfer above $10,000 must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -1396,7 +1400,7 @@
             }
           ]
         },
-        "tokensSent": 134,
+        "tokensSent": 136,
         "tokensStuffed": 471,
         "mekoTokenSavings": {
           "total_tokens": 2000,
@@ -1416,14 +1420,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "42387019fe75fa0f227b3140dc39a541",
-          "judge": "fe87e220affe992cfd96f0fa72e3de76",
-          "auditor": "12c03ea6db48c28243265c10d0814ad9"
+          "author": "b8a480661f5ba9494bd218a7b621bde8",
+          "judge": "7a96c8cc4d278aea5119bd8d18159d29",
+          "auditor": "1f5334f7d4d4d410e53dfd13f24aa207"
         },
-        "rulingMemoryId": "bf92ed31-e7ac-41f1-9a1c-a64ba8497fa7",
+        "rulingMemoryId": "462e0828-f4be-48be-98a0-a06c1b564a2b",
         "promoted": false,
-        "artifactHash": "e18066b0472174c3d6ed54dbb5fecb5f591445bc3fa6a9982689441d85fa3591",
-        "latencyMs": 156,
+        "artifactHash": "916d7287fbcdb76fe7d0387f2191090e29b757b367fa14fad3cee1398f1ef6af",
+        "latencyMs": 292,
         "steps": [
           {
             "agent": "claude-code",
@@ -1433,7 +1437,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-109, DEC-119, DEC-107, DEC-104, DEC-127, DEC-115, DEC-103, DEC-120; 2 earlier ruling(s): pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
+            "detail": "8 decision(s): DEC-109, DEC-119, DEC-107, DEC-104, DEC-127, DEC-115, DEC-103, DEC-101; 2 earlier ruling(s): pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
           },
           {
             "agent": "contextcourt-judge",
@@ -1443,12 +1447,12 @@
           {
             "agent": "contextcourt-auditor",
             "action": "remembered the ruling (memory_add)",
-            "detail": "Receipt pc_286334057d26f619."
+            "detail": "Receipt pc_3595fc38f001ca7d."
           },
           {
             "agent": "contextcourt-auditor",
             "action": "stored the receipt (artifact_put)",
-            "detail": "pc_286334057d26f619.json"
+            "detail": "pc_3595fc38f001ca7d.json"
           }
         ]
       },
@@ -1463,56 +1467,56 @@
         "baselineVerdict": "CLEAR",
         "retrieved": [
           {
-            "memoryId": "1f098f73-9e9e-45d4-9a0d-f76fe62a2dbf",
+            "memoryId": "966b82be-0e5d-4c70-ac53-b767800b4d58",
             "decisionId": "DEC-110",
-            "score": 0.9555319606883088
+            "score": 0.95610841843163
           },
           {
-            "memoryId": "8526ffa0-fae9-4f6a-99df-d6e5b3a64160",
+            "memoryId": "6f386345-99ef-42ec-8217-cfaa57813e36",
             "decisionId": "DEC-105",
             "score": 0.41685986518859863
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.4026466665185814
+            "score": 0.40967598948383815
           },
           {
-            "memoryId": "46463b47-d2b7-4e2f-8759-73828d23a92b",
+            "memoryId": "9a3159eb-1756-4597-9924-e9c6fa9b1afb",
             "decisionId": "DEC-125",
-            "score": 0.39945526992453384
+            "score": 0.4064845928897906
           },
           {
-            "memoryId": "344f1ea3-11a5-410a-aead-07deb16fcdeb",
+            "memoryId": "59e67b68-f963-45d2-acc2-9328a42f8e63",
             "decisionId": "DEC-129",
             "score": 0.3939080238342285
           },
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
             "score": 0.3821067810058594
           },
           {
-            "memoryId": "164e414b-bcb3-411f-be79-972bca8fe018",
+            "memoryId": "ffb99024-dc01-44f4-beb0-bed9d789d834",
             "decisionId": "DEC-102",
-            "score": 0.3592918963321157
+            "score": 0.3666515304896863
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.3590710759162903
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "0ec60d1a-8e6b-4290-87d2-476a059daa6e",
+            "memoryId": "a59db880-4d58-4187-a30f-548915ca5d15",
             "receipt": "pc_78bc3187f3c243c0",
             "verdict": "STOP",
             "text": "The plan says \"The approval threshold for marketing spend is $80,000.\" but decision DEC-125 says \"The approval threshold for marketing spend is $20,000.\". opposing explicit claims from distinct sources",
             "source": "knowledge_base"
           },
           {
-            "memoryId": "d44553ce-cace-4c78-a662-c42a9e1ffef4",
+            "memoryId": "e8f06272-0648-4ba8-a387-db9f5bdca7c7",
             "receipt": "pc_d6c8689d586c9230",
             "verdict": "STOP",
             "text": "The plan says \"The approval threshold for refund is $25,000.\" but decision DEC-102 says \"The approval threshold for refund is $5,000.\". opposing explicit claims from distinct sources",
@@ -1563,14 +1567,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "0bba3d37fb223ae5aaada6462c2885ec",
-          "judge": "79101c33f53cda207b11a6db4bc2447f",
-          "auditor": "5462a5ecd5d799c4188882600c57e75e"
+          "author": "207da63620320ddff72110321b3fd785",
+          "judge": "e23bb98a729a54d740f8d5287bad3b28",
+          "auditor": "c0b895636b7c28487db40cbac57f4439"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "085d04f1588b652c912235f2f4f8ec218097a34fac935c6dd823892d71d41d74",
-        "latencyMs": 122,
+        "artifactHash": "d54f02233821190a32e26ac80a1e3b9ac16377c956b329377b037846981250f4",
+        "latencyMs": 213,
         "steps": [
           {
             "agent": "cursor",
@@ -1605,63 +1609,63 @@
         "baselineVerdict": "UNCHECKED",
         "retrieved": [
           {
-            "memoryId": "91913157-bad5-4708-a3e6-531de8ae5d1f",
+            "memoryId": "c84ce94e-26d8-44f6-91b4-9d11b332473e",
             "decisionId": "DEC-112",
-            "score": 0.31246206886609984
+            "score": 0.35375607148953325
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.29361265897750854
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
             "score": 0.27953922748565674
           },
           {
-            "memoryId": "1d7108c0-e7e7-44c3-9852-3c74b7c322ad",
+            "memoryId": "b26c5fc1-1e25-4149-9515-7e61c8235c87",
             "decisionId": "DEC-120",
             "score": 0.27361780405044556
           },
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
             "decisionId": "DEC-107",
             "score": 0.2604595422744751
           },
           {
-            "memoryId": "2831230d-369f-4642-b9be-adba4829bc92",
+            "memoryId": "22815362-08f8-4bdf-9c84-95b73152e9ad",
             "decisionId": "DEC-114",
             "score": 0.2573636770248413
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.2504448890686035
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.23621833324432373
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "bf92ed31-e7ac-41f1-9a1c-a64ba8497fa7",
-            "receipt": "pc_286334057d26f619",
+            "memoryId": "462e0828-f4be-48be-98a0-a06c1b564a2b",
+            "receipt": "pc_3595fc38f001ca7d",
             "verdict": "REVIEW",
             "text": "The plan says \"This partner rebate does not require additional approval.\" but decision DEC-109 says \"partner rebate must be additionally approved by the controller.\". one side is itself marked superseded; conflict may be temporal",
             "source": "memory"
           },
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
             "source": "knowledge_base"
           },
           {
-            "memoryId": "e6d10390-1a02-4e39-94be-b7cffc55336e",
+            "memoryId": "acc1ed47-d11c-4ea6-8628-bfff7e7cd367",
             "receipt": "pc_b7e78da56ad221df",
             "verdict": "STOP",
             "text": "The plan says \"A wire transfer above $50,000 does not require additional approval.\" but decision DEC-105 says \"wire transfer above $10,000 must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -1690,14 +1694,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "fb480550b8a3f609c319af4204cd92f2",
-          "judge": "e612b766f1f82c1ee22f112085289956",
-          "auditor": "0d8a0a9d69bd382e17dd6bfec76b056e"
+          "author": "9fc671b399d5020ca87f5949428b77e0",
+          "judge": "81995aabb2ff632d49c3f33d9e46b59e",
+          "auditor": "a59cd12e60fb44f2769d4a969ced5fa3"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "df7d6add4a22e7d37028a458fac91f56d29b114c860af448552afd104f371d1d",
-        "latencyMs": 152,
+        "artifactHash": "6ebacdf49bc566f5e45a1a3c87c38f81dfe7eab5a93a6ee1891707570b8e6c68",
+        "latencyMs": 187,
         "steps": [
           {
             "agent": "codex",
@@ -1707,7 +1711,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-112, DEC-119, DEC-115, DEC-120, DEC-107, DEC-114, DEC-104, DEC-127; 3 earlier ruling(s): pc_286334057d26f619, pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
+            "detail": "8 decision(s): DEC-112, DEC-119, DEC-115, DEC-120, DEC-107, DEC-114, DEC-104, DEC-127; 3 earlier ruling(s): pc_3595fc38f001ca7d, pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
           },
           {
             "agent": "contextcourt-judge",
@@ -1732,63 +1736,63 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "a8439942-dc4e-4ac7-a6b2-09f9970e1343",
+            "memoryId": "2fd43d4c-167e-4605-a1fc-06e4fedd46d6",
             "decisionId": "DEC-101",
-            "score": 0.7015480457072606
+            "score": 0.7919944733586742
           },
           {
-            "memoryId": "80ec7db3-447b-4fba-9f49-c524c1b83824",
+            "memoryId": "bf0af4d6-d49a-4256-8daa-9500bb34ff58",
             "decisionId": "DEC-122",
-            "score": 0.4185113192020944
+            "score": 0.4296427773944286
           },
           {
-            "memoryId": "3ccabd7d-d230-410b-8390-9af314295d8b",
+            "memoryId": "234ce03b-b068-4c27-bf47-13f61ced6228",
             "decisionId": "DEC-119",
             "score": 0.3730875849723816
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "1cb5846a-d489-47fe-8d5e-22970241e093",
+            "decisionId": "DEC-107",
+            "score": 0.35389673695770124
+          },
+          {
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
             "score": 0.3459881544113159
           },
           {
-            "memoryId": "e1cfedac-f54c-4d59-95d7-930473f7e21f",
+            "memoryId": "83bdd16e-53fc-4c96-bba4-0253648ba556",
             "decisionId": "DEC-127",
             "score": 0.34392035007476807
           },
           {
-            "memoryId": "11cf6e39-d895-40ec-bc32-a9251c992de3",
-            "decisionId": "DEC-107",
-            "score": 0.3172124171117293
-          },
-          {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
             "decisionId": "DEC-115",
             "score": 0.26805663108825684
           },
           {
-            "memoryId": "1d7108c0-e7e7-44c3-9852-3c74b7c322ad",
+            "memoryId": "b26c5fc1-1e25-4149-9515-7e61c8235c87",
             "decisionId": "DEC-120",
             "score": 0.25972574949264526
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "bf92ed31-e7ac-41f1-9a1c-a64ba8497fa7",
-            "receipt": "pc_286334057d26f619",
+            "memoryId": "462e0828-f4be-48be-98a0-a06c1b564a2b",
+            "receipt": "pc_3595fc38f001ca7d",
             "verdict": "REVIEW",
             "text": "The plan says \"This partner rebate does not require additional approval.\" but decision DEC-109 says \"partner rebate must be additionally approved by the controller.\". one side is itself marked superseded; conflict may be temporal",
             "source": "memory"
           },
           {
-            "memoryId": "4ea78f11-1dab-4947-a3e0-9e32b11bb2b8",
+            "memoryId": "f8e4753f-306b-42e3-9c6b-80b9fc56190b",
             "receipt": "pc_f4e1bbced95709e5",
             "verdict": "STOP",
             "text": "The plan says \"This merchant payout does not require additional approval.\" but decision DEC-101 says \"merchant payout must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
             "source": "knowledge_base"
           },
           {
-            "memoryId": "e6d10390-1a02-4e39-94be-b7cffc55336e",
+            "memoryId": "acc1ed47-d11c-4ea6-8628-bfff7e7cd367",
             "receipt": "pc_b7e78da56ad221df",
             "verdict": "STOP",
             "text": "The plan says \"A wire transfer above $50,000 does not require additional approval.\" but decision DEC-105 says \"wire transfer above $10,000 must be additionally approved by the controller.\". opposing explicit claims from distinct sources",
@@ -1846,14 +1850,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "fb480550b8a3f609c319af4204cd92f2",
-          "judge": "8dbd576d79ac8be80a12c1dd835fc383",
-          "auditor": "b8372a308fc8c949c0a2a5941cb68599"
+          "author": "9fc671b399d5020ca87f5949428b77e0",
+          "judge": "64c88e743b0f28e57f0c42eb59bb3135",
+          "auditor": "e33de835f50120269f1c3550a2fee2fb"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "bc9a6d3ad02423b6947e29b860c5276c5f70993c04fe7af09b6356694e9aa6dd",
-        "latencyMs": 125,
+        "artifactHash": "23858d13e4e19fba96a8c7dccc5b64aa7fc5664aff19698b8cd7e393046ca779",
+        "latencyMs": 217,
         "steps": [
           {
             "agent": "codex",
@@ -1863,7 +1867,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-101, DEC-122, DEC-119, DEC-104, DEC-127, DEC-107, DEC-115, DEC-120; 3 earlier ruling(s): pc_286334057d26f619, pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
+            "detail": "8 decision(s): DEC-101, DEC-122, DEC-119, DEC-107, DEC-104, DEC-127, DEC-115, DEC-120; 3 earlier ruling(s): pc_3595fc38f001ca7d, pc_f4e1bbced95709e5, pc_b7e78da56ad221df."
           },
           {
             "agent": "contextcourt-judge",
@@ -1893,56 +1897,56 @@
         "baselineVerdict": "STOP",
         "retrieved": [
           {
-            "memoryId": "69d745a5-f085-407a-9616-d59e560a18a6",
+            "memoryId": "a9829cc3-0d65-4d93-821e-5c21eba30fa2",
             "decisionId": "DEC-103",
-            "score": 0.6548712570937498
+            "score": 0.799011977880375
           },
           {
-            "memoryId": "fd339d29-803b-4db8-93a4-11fb64d210a8",
+            "memoryId": "8eacdf19-5e09-46e6-b297-b74dbc835b3b",
             "decisionId": "DEC-104",
-            "score": 0.32911803600941647
+            "score": 0.43251599787870354
           },
           {
-            "memoryId": "3260861e-bf77-45e0-99f4-71d1e00b4d84",
+            "memoryId": "fb6c77b4-4547-40c1-8629-7c475fff2aca",
             "decisionId": "DEC-128",
-            "score": 0.325807728149042
+            "score": 0.4292056900183291
           },
           {
-            "memoryId": "c33b8d89-94ef-4f60-ab79-85ea07233ddd",
+            "memoryId": "9b62fc4f-b324-4074-b4f2-66188282d7e0",
             "decisionId": "DEC-121",
-            "score": 0.31830076155816067
+            "score": 0.42169872342744774
           },
           {
-            "memoryId": "07ef15ac-79eb-4d44-be02-162705518c26",
-            "decisionId": "DEC-115",
-            "score": 0.2929833271362871
-          },
-          {
-            "memoryId": "298fc141-efa7-4255-9921-6286ec7fd44e",
+            "memoryId": "3985e38d-0ff3-4787-a200-f45177e21c75",
             "decisionId": "DEC-131",
-            "score": 0.290129833199129
+            "score": 0.39352779506841606
           },
           {
-            "memoryId": "2831230d-369f-4642-b9be-adba4829bc92",
+            "memoryId": "14233d6c-c02b-483c-a566-dc87525cf8ba",
+            "decisionId": "DEC-115",
+            "score": 0.3908975978478697
+          },
+          {
+            "memoryId": "22815362-08f8-4bdf-9c84-95b73152e9ad",
             "decisionId": "DEC-114",
-            "score": 0.28730836890722217
+            "score": 0.38522263961880476
           },
           {
-            "memoryId": "0adb2399-3a05-4ec0-a754-a04259ade4de",
+            "memoryId": "b5d233d5-3e69-4071-b064-f4d9158be26d",
             "decisionId": "DEC-124",
-            "score": 0.28007923584588734
+            "score": 0.3728362785080612
           }
         ],
         "priorRulings": [
           {
-            "memoryId": "bf92ed31-e7ac-41f1-9a1c-a64ba8497fa7",
-            "receipt": "pc_286334057d26f619",
+            "memoryId": "462e0828-f4be-48be-98a0-a06c1b564a2b",
+            "receipt": "pc_3595fc38f001ca7d",
             "verdict": "REVIEW",
             "text": "The plan says \"This partner rebate does not require additional approval.\" but decision DEC-109 says \"partner rebate must be additionally approved by the controller.\". one side is itself marked superseded; conflict may be temporal",
             "source": "memory"
           },
           {
-            "memoryId": "98bc7ebd-2bd3-4568-9bb2-9bf2476a081c",
+            "memoryId": "757976c9-4f9c-4f5b-a90e-492624ffad3a",
             "receipt": "pc_161d938d69c0a401",
             "verdict": "STOP",
             "text": "The plan says \"The ledger service is owned by @bob.\" but decision DEC-103 says \"The ledger service is owned by @maria.\". opposing explicit claims from distinct sources",
@@ -2000,14 +2004,14 @@
         },
         "matchQuality": null,
         "conversations": {
-          "author": "42387019fe75fa0f227b3140dc39a541",
-          "judge": "f2c6f6c5316864c4943ced7e5c69bd21",
-          "auditor": "efc6f8b2dbfb6321b5bf38fe9f574c4a"
+          "author": "b8a480661f5ba9494bd218a7b621bde8",
+          "judge": "9cc5ebe8a03f2d75d2cceedff47b412b",
+          "auditor": "094c1b4b5d88d90699ecd7a7a75c842b"
         },
         "rulingMemoryId": null,
         "promoted": false,
-        "artifactHash": "de48aea20215852227fb20df4a2aae69236b98bf3a68805ab25ab905cfffb804",
-        "latencyMs": 131,
+        "artifactHash": "73c11e6f5ce9e98a52dead735eb38a1f244ee1cb4eb9e89c8c46b4aa2f547b48",
+        "latencyMs": 275,
         "steps": [
           {
             "agent": "claude-code",
@@ -2017,7 +2021,7 @@
           {
             "agent": "contextcourt-judge",
             "action": "searched Meko (context_search)",
-            "detail": "8 decision(s): DEC-103, DEC-104, DEC-128, DEC-121, DEC-115, DEC-131, DEC-114, DEC-124; 2 earlier ruling(s): pc_286334057d26f619, pc_161d938d69c0a401."
+            "detail": "8 decision(s): DEC-103, DEC-104, DEC-128, DEC-121, DEC-131, DEC-115, DEC-114, DEC-124; 2 earlier ruling(s): pc_3595fc38f001ca7d, pc_161d938d69c0a401."
           },
           {
             "agent": "contextcourt-judge",
@@ -2239,12 +2243,12 @@
     {
       "planId": "plan_09",
       "matches": true,
-      "receipt": "pc_b428579d925254b8"
+      "receipt": "pc_d1636bef60d98d67"
     },
     {
       "planId": "plan_10",
       "matches": true,
-      "receipt": "pc_286334057d26f619"
+      "receipt": "pc_3595fc38f001ca7d"
     },
     {
       "planId": "plan_11",
@@ -2275,9 +2279,9 @@
       "CLEAR": 3,
       "UNCHECKED": 1
     },
-    "tokensSent": 1768,
+    "tokensSent": 1765,
     "tokensStuffed": 6581,
-    "reductionPct": 73.1,
+    "reductionPct": 73.2,
     "agreeWithBaseline": 14,
     "matchesLabel": 13,
     "labelled": 14,
@@ -2296,17 +2300,17 @@
       "cursor",
       "codex"
     ],
-    "medianLatencyMs": 137,
-    "mekoTokensSaved": 7800,
+    "medianLatencyMs": 217,
+    "mekoTokensSaved": 7000,
     "matchQuality": {}
   },
   "trace": {
     "rulings": 14,
     "complete": 14,
     "resumed": 0,
-    "tokensRead": 1768,
+    "tokensRead": 1765,
     "tokensWhole": 6581,
-    "medianMs": 127,
-    "slowestMs": 149
+    "medianMs": 214,
+    "slowestMs": 287
   }
 }

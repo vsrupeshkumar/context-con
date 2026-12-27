@@ -5604,50 +5604,98 @@ async function getArtifact(meko, a) {
 		problem: null
 	};
 }
-/** The memory one agent already wrote that starts with these words, or null. */
-var writtenBy = (m, agent, start) => [...m.texts].find(([id, t]) => m.writers.get(id) === agent && t.startsWith(start))?.[0] ?? null;
 /**
 * The memories on the datapack by id: the ones promoted into shared knowledge, or the rest.
-* A Meko that takes no page gives only the first; then the list is not complete.
+* Meko lists the 20 newest and says how many there are, so on a busy datapack the list is
+* not complete. To look for one memory, use `findMemory`: absent here is not gone.
 */
 async function memoriesOn(meko, datapackId, promoted) {
-	const texts = /* @__PURE__ */ new Map();
-	const writers = /* @__PURE__ */ new Map();
-	const base = {
+	const reply = asJson(await meko.call("memory_get_all", {
 		datapack_id: datapackId,
 		conversation_id: SERVICE_CONVERSATION,
 		promoted
-	};
-	for (let page = 1;; page++) {
-		let reply;
-		try {
-			reply = asJson(await meko.call("memory_get_all", page === 1 ? base : {
-				...base,
-				page,
-				page_size: 20
-			}));
-		} catch (e) {
-			if (page > 1 && e instanceof MekoError) return {
-				texts,
-				writers,
-				complete: false
-			};
-			throw e;
-		}
-		const listed = promoted ? reply.promoted_memories : reply.memories;
-		const rows = Array.isArray(listed) ? listed.map(asJson) : [];
-		for (const r of rows) {
-			const id = nonEmpty(r.id);
-			if (!id) continue;
-			texts.set(id, String(r.data ?? r.memory ?? ""));
-			writers.set(id, String(r.agent_id ?? ""));
-		}
-		if (rows.length === 0 || page >= Number(reply.total_pages ?? 1)) return {
-			texts,
-			writers,
-			complete: texts.size >= Number(reply.total ?? 0)
-		};
+	}));
+	const listed = promoted ? reply.promoted_memories : reply.memories;
+	const texts = /* @__PURE__ */ new Map();
+	const writers = /* @__PURE__ */ new Map();
+	for (const r of Array.isArray(listed) ? listed.map(asJson) : []) {
+		const id = nonEmpty(r.id);
+		if (!id) continue;
+		texts.set(id, String(r.data ?? r.memory ?? ""));
+		writers.set(id, String(r.agent_id ?? ""));
 	}
+	return {
+		texts,
+		writers,
+		complete: texts.size >= Number(reply.total ?? 0)
+	};
+}
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+/**
+* The memories a context_search returned: the memory bucket in Meko's order,
+* then the knowledge base, where a promoted memory lives on as a chunk whose
+* `metadata_filters` name the memory and its writer. An uploaded document's
+* chunk is not a memory and is left out.
+*/
+function contextHits(reply) {
+	const results = (reply ?? {}).results;
+	const out = [];
+	const memory = results?.memory;
+	if (Array.isArray(memory)) for (const it of memory) {
+		const text = nonEmpty(it.memory) ?? nonEmpty(it.text);
+		const id = nonEmpty(it.id);
+		if (text && id) out.push({
+			id,
+			text,
+			score: num(it.score),
+			agentId: nonEmpty(it.agent_id),
+			source: "memory"
+		});
+	}
+	const kb = results?.knowledge_base;
+	if (Array.isArray(kb)) for (const it of kb) {
+		const f = it.metadata_filters && typeof it.metadata_filters === "object" ? it.metadata_filters : null;
+		if (f && f.source !== void 0 && f.source !== "memory") continue;
+		const text = nonEmpty(it.chunk_text) ?? nonEmpty(it.text);
+		const id = nonEmpty(f?.memory_id) ?? nonEmpty(it.id);
+		if (text && id) out.push({
+			id,
+			text,
+			score: num(it.rerank_score) ?? num(it.score),
+			agentId: nonEmpty(f?.agent_id),
+			source: "knowledge_base"
+		});
+	}
+	return out;
+}
+/**
+* One memory an agent wrote, among the shared ones or the rest. It is looked up in the list first.
+* When the list stops short of the whole datapack, Meko is searched for its words, and only a
+* memory that `is` accepts counts: a search decides where to look, never what was found.
+*/
+async function findMemory(meko, datapackId, o) {
+	const list = o.listed ?? await memoriesOn(meko, datapackId, o.promoted);
+	for (const [id, text] of list.texts) if (list.writers.get(id) === o.agent && o.is({
+		id,
+		text
+	})) return {
+		id,
+		text
+	};
+	if (list.complete) return null;
+	const source = o.promoted ? "knowledge_base" : "memory";
+	const hit = contextHits(await meko.call("context_search", {
+		query: o.query,
+		datapack_id: datapackId,
+		agent_id: o.agent,
+		conversation_id: SERVICE_CONVERSATION,
+		force_source: source,
+		limit: 20
+	})).find((h) => h.source === source && h.agentId === o.agent && o.is(h));
+	return hit ? {
+		id: hit.id,
+		text: hit.text
+	} : null;
 }
 // src/core/digest.ts
 var nodeCrypto = globalThis.process?.getBuiltinModule?.("node:crypto");
@@ -8582,8 +8630,14 @@ async function putOnRecord(meko, datapackId, decisions, now) {
 	};
 	const already = added.length > 0 ? await memoriesOn(meko, datapackId, false) : null;
 	const add = async (d) => {
-		const kept = already && writtenBy(already, AGENTS$1.clerk, decisionMemoryText(d));
-		const id = (kept && already.texts.get(kept) === decisionMemoryText(d) ? kept : null) ?? firstId(await meko.call("memory_add", {
+		const words = decisionMemoryText(d);
+		const id = (already && await findMemory(meko, datapackId, {
+			promoted: false,
+			agent: AGENTS$1.clerk,
+			query: words,
+			is: ({ text }) => text === words,
+			listed: already
+		}))?.id ?? firstId(await meko.call("memory_add", {
 			text: decisionMemoryText(d),
 			datapack_id: datapackId,
 			agent_id: AGENTS$1.clerk,
@@ -10611,7 +10665,7 @@ function butForTest(input) {
 		each
 	};
 }
-var VERDICT = _enum([
+var VERDICT$1 = _enum([
 	"STOP",
 	"REVIEW",
 	"CLEAR",
@@ -10640,7 +10694,7 @@ var caseFileSchema = object({
 	receipt: string().regex(/^pc_[0-9a-f]{16}$/),
 	plan_id: string(),
 	author: string(),
-	verdict: VERDICT,
+	verdict: VERDICT$1,
 	summary: string(),
 	sentence: string(),
 	/** The day the ruling was made for: decides which dated decisions and exceptions are in force. */
@@ -10683,11 +10737,11 @@ var caseFileSchema = object({
 	})).optional(),
 	but_for: object({
 		set: array(string()),
-		without: VERDICT,
+		without: VERDICT$1,
 		smallest: boolean(),
 		each: array(object({
 			decisionId: string(),
-			without: VERDICT
+			without: VERDICT$1
 		}))
 	}).nullable()
 });
@@ -10934,7 +10988,7 @@ async function auditDocket(meko, datapackId) {
 		}
 		return m;
 	};
-	const { texts: promoted, complete } = await memoriesOn(meko, datapackId, true);
+	const shared = await memoriesOn(meko, datapackId, true);
 	const lost = /* @__PURE__ */ new Set();
 	const unfinished = /* @__PURE__ */ new Set();
 	const firstRuling = /* @__PURE__ */ new Map();
@@ -11066,11 +11120,18 @@ async function auditDocket(meko, datapackId) {
 		}
 		const rulingId = nonEmpty(a.ruling_memory_id);
 		if (rulingId) {
-			const text = a.promoted ? promoted.get(rulingId) : nonEmpty((await memory(rulingId))?.memory);
-			if (text === void 0 || text === null) {
+			const says = `[ruling ${file.receipt} ${file.verdict}] ${file.sentence}`;
+			const text = a.promoted ? (await findMemory(meko, datapackId, {
+				promoted: true,
+				agent: AGENTS$1.auditor,
+				query: says,
+				is: (m) => m.id === rulingId,
+				listed: shared
+			}))?.text : nonEmpty((await memory(rulingId))?.memory);
+			if (!text) {
 				notes.push("its ruling is not among the memories Meko returned");
-				if (a.promoted && complete) lost.add(`the ruling ${file.receipt} was promoted, but is not in shared knowledge any more`);
-			} else if (text !== `[ruling ${file.receipt} ${file.verdict}] ${file.sentence}`) wrong.push("the shared memory of the ruling does not say what the case file says");
+				if (a.promoted && shared.complete) lost.add(`the ruling ${file.receipt} was promoted, but is not in shared knowledge any more`);
+			} else if (text !== says) wrong.push("the shared memory of the ruling does not say what the case file says");
 		}
 		wrong.push(...(await tryAgain(file)).problems);
 		if (wrong.length) return end("does-not-add-up", wrong);
@@ -11083,7 +11144,7 @@ async function auditDocket(meko, datapackId) {
 	problems.push(...lost);
 	for (const id of unfinished) problems.push(`a change that ends decision ${id} was started but never finished: make the same change again`);
 	const audited = new Set([...turns.audited, ...turns.judged].map((t) => nonEmpty(t.metadata.ruling_memory_id)));
-	for (const [id, text] of promoted) {
+	for (const [id, text] of shared.texts) {
 		const tag = /^\[ruling (pc_[0-9a-f]+)/.exec(text);
 		if (tag && !audited.has(id)) problems.push(`the shared ruling ${tag[1]} has no audit behind it: nobody can say how it was made`);
 	}
@@ -11389,16 +11450,19 @@ async function fileRuling(meko, datapackId, r) {
 }
 /** The auditor's memory of a ruling with this verdict and reason, saved by a check that then died. */
 async function savedRuling(meko, datapackId, says) {
+	const receiptIn = (text) => /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
 	for (const source of ["knowledge_base", "memory"]) {
-		const m = await memoriesOn(meko, datapackId, source === "knowledge_base");
-		for (const [memoryId, text] of m.texts) {
-			const receipt = /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
-			if (receipt && m.writers.get(memoryId) === AGENTS$1.auditor && text === `[ruling ${receipt} ${says}`) return {
-				memoryId,
-				receipt,
-				source
-			};
-		}
+		const m = await findMemory(meko, datapackId, {
+			promoted: source === "knowledge_base",
+			agent: AGENTS$1.auditor,
+			query: `[ruling ${says}`,
+			is: ({ text }) => text === `[ruling ${receiptIn(text)} ${says}`
+		});
+		if (m) return {
+			memoryId: m.id,
+			receipt: receiptIn(m.text),
+			source
+		};
 	}
 	return null;
 }
@@ -11447,44 +11511,6 @@ var DECISION_TAG = /^\[decision ([A-Za-z0-9_.:-]+)\]\s*/;
 var RULING_TAG = /^\[ruling (pc_[0-9a-f]+) (STOP|REVIEW|CLEAR|UNCHECKED)\]\s*/;
 /** A decision becomes evidence exactly as a page or a ticket would. */
 var decisionEvidence = (d, tenantId) => evidenceWithDigest(d, tenantId, sha256(decisionContent(d)));
-var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
-/**
-* The memories a context_search returned: the memory bucket in Meko's order,
-* then the knowledge base, where a promoted memory lives on as a chunk whose
-* `metadata_filters` name the memory and its writer. An uploaded document's
-* chunk is not a memory and is left out.
-*/
-function contextHits(reply) {
-	const results = (reply ?? {}).results;
-	const out = [];
-	const memory = results?.memory;
-	if (Array.isArray(memory)) for (const it of memory) {
-		const text = nonEmpty(it.memory) ?? nonEmpty(it.text);
-		const id = nonEmpty(it.id);
-		if (text && id) out.push({
-			id,
-			text,
-			score: num(it.score),
-			agentId: nonEmpty(it.agent_id),
-			source: "memory"
-		});
-	}
-	const kb = results?.knowledge_base;
-	if (Array.isArray(kb)) for (const it of kb) {
-		const f = it.metadata_filters && typeof it.metadata_filters === "object" ? it.metadata_filters : null;
-		if (f && f.source !== void 0 && f.source !== "memory") continue;
-		const text = nonEmpty(it.chunk_text) ?? nonEmpty(it.text);
-		const id = nonEmpty(f?.memory_id) ?? nonEmpty(it.id);
-		if (text && id) out.push({
-			id,
-			text,
-			score: num(it.rerank_score) ?? num(it.score),
-			agentId: nonEmpty(f?.agent_id),
-			source: "knowledge_base"
-		});
-	}
-	return out;
-}
 /**
 * Splits what Meko returned into decisions on record and earlier rulings. Only
 * the clerk puts decisions on record and only the auditor writes rulings: a
@@ -11940,7 +11966,7 @@ async function whyCase(a, key) {
 	return out.join("\n");
 }
 // src/meko/gate.ts
-var NEXT = {
+var NEXT$1 = {
 	STOP: "Do not build this. Change the plan, or ask whoever owns the decision to change it.",
 	REVIEW: "Ask a person before building this.",
 	CLEAR: "Every sentence of the plan was read and agrees with the record. A person still approves it.",
@@ -11949,7 +11975,7 @@ var NEXT = {
 /** Shown beside an unchecked plan: enough to be useful, few enough to read. */
 var SHOWN$1 = 5;
 function gateMessage(d, record, way = null) {
-	const lines = [`ContextCourt: ${d.verdict}. ${NEXT[d.verdict]}`];
+	const lines = [`ContextCourt: ${d.verdict}. ${NEXT$1[d.verdict]}`];
 	for (const c of d.conflicts) lines.push(`- The plan says ${quoted(c.planQuote)} but decision ${c.decisionEvidenceId} says ${quoted(c.decisionQuote)}.`);
 	if (way) lines.push(way);
 	if (d.verdict === "UNCHECKED") {
@@ -12059,6 +12085,74 @@ async function hookReply(o, event) {
 	} catch (err) {
 		return { systemMessage: `ContextCourt: plan NOT CHECKED. ${err instanceof Error ? err.message : String(err)} If the plan reached Meko, "contextcourt resume" finishes the check.` };
 	}
+}
+// src/meko/codeTool.ts
+/**
+* The code check as an agent asks for it: the code in the agent's own working
+* copy, run against the decisions on the shared record. An agent can ask what
+* a rewording would break before anyone makes it; that is never filed.
+*/
+/** What the agent does about each result. Only `holds` lets the work go on. */
+var NEXT = {
+	outdated: "The code was right until the decision changed. Change the code to do what the decision says now, then check again.",
+	wrong: "Change the code to do what the decision says, then check again. Do not change the decision to fit it.",
+	ended: "The decision ended and nothing replaced it. Ask a person what this code should do.",
+	"not-run": "Some code could not be tested. That is not a pass: say so, and do not report it as checked."
+};
+var ORDER$1 = [
+	"outdated",
+	"wrong",
+	"ended",
+	"not-run"
+];
+var VERDICT = {
+	0: "HOLDS",
+	2: "BROKEN",
+	3: "ASK A PERSON",
+	4: "NOT TESTED"
+};
+async function checkCode(o, change) {
+	const { root, files } = codeFiles(o.code);
+	const { datapackId } = await openRecord(o);
+	const now = o.now ?? /* @__PURE__ */ new Date();
+	const onFile = (await readRecord(o.meko, datapackId))?.decisions ?? [];
+	const record = change ? amendRecord(onFile, {
+		kind: "amend",
+		...change
+	}, now) : onFile;
+	const at = now.toISOString().slice(0, 10);
+	const found = boundIn(files);
+	const proofs = await prove(root, found, record, at);
+	const old = oldFigures(files, found, record, at);
+	const filed = change ? 0 : await fileProofs(o.meko, datapackId, repoName(root), proofs);
+	const verdict = VERDICT[exitFor(proofs)];
+	const broken = proofs.filter((p) => p.outcome === "outdated" || p.outcome === "wrong");
+	return {
+		text: [
+			`${verdict}${change ? ", if the decision changed to these words. Nothing was changed." : "."}`,
+			...proofs.map(proofWords),
+			...proofs.length ? ORDER$1.filter((x) => proofs.some((p) => p.outcome === x)).map((x) => NEXT[x]) : ["No code here is tied to a decision with an @decision line, so nothing was tested."],
+			...old.slice(0, 20).map((m) => `Not tested, but still has the old figure of ${m.decision}: ${m.file}:${m.line} (${m.figure})`)
+		].join("\n\n"),
+		data: {
+			verdict,
+			hypothetical: change !== void 0,
+			filed,
+			results: proofs.map((p) => ({
+				file: p.binding.file,
+				line: p.binding.line,
+				decision: p.decision?.id ?? p.binding.decision,
+				outcome: p.outcome,
+				follows: p.follows?.id ?? null,
+				receipt: p.receipt
+			})),
+			tests: broken.map((p) => ({
+				file: p.binding.file,
+				test: testFor(p, `../${p.binding.file}`)
+			})),
+			untested: old
+		}
+	};
 }
 // src/core/prCheck.ts
 var CONDITION = /\b(?:unless|except|if|when|where|until|while|only|for now|yet|here|this (?:pr|time|change|case|test|line|method|function|class)|in (?:this|these|that)|more than|anymore|without|because of this|directly|as the|as a|in (?:the )?(?:test|tests|name|title))\b/i;
@@ -12648,6 +12742,13 @@ async function fileRetrial(meko, datapackId, { flip, retried, past }, record, no
 		filename: `${flip.receipt}.json`,
 		text: JSON.stringify(caseFile, null, 2)
 	});
+	const find = (promoted, query, start) => findMemory(meko, datapackId, {
+		promoted,
+		agent: AGENTS$1.auditor,
+		query,
+		is: ({ text }) => text.startsWith(start),
+		listed: promoted ? saved.shared : saved.own
+	});
 	const remember = async (text, metadata, share) => {
 		const base = {
 			datapack_id: datapackId,
@@ -12655,12 +12756,12 @@ async function fileRetrial(meko, datapackId, { flip, retried, past }, record, no
 			conversation_id: conversation
 		};
 		const tag = text.startsWith("[ruling ") ? text : text.slice(0, text.indexOf("]") + 1);
-		const shared = writtenBy(saved.shared, AGENTS$1.auditor, tag);
+		const shared = await find(true, text, tag);
 		if (shared) return {
-			id: shared,
+			id: shared.id,
 			promoted: true
 		};
-		const id = writtenBy(saved.own, AGENTS$1.auditor, tag) ?? firstId(await meko.call("memory_add", {
+		const id = (await find(false, text, tag))?.id ?? firstId(await meko.call("memory_add", {
 			...base,
 			text,
 			metadata: JSON.stringify(metadata)
@@ -12701,7 +12802,8 @@ async function fileRetrial(meko, datapackId, { flip, retried, past }, record, no
 		plan_id: flip.planId
 	}, past.promoted);
 	const gone = `[recall ${flip.receipt} `;
-	if ([saved.shared, saved.own].some((m) => writtenBy(m, AGENTS$1.auditor, gone))) await remember(`[reinstated ${flip.receipt} v${record.number}] The ${flip.to} ruling ${flip.receipt} stands again since ${now.toISOString().slice(0, 10)}.`, {
+	const words = `${gone}] The ${flip.to} ruling ${flip.receipt} no longer stands`;
+	if (await find(true, words, gone) ?? await find(false, words, gone)) await remember(`[reinstated ${flip.receipt} v${record.number}] The ${flip.to} ruling ${flip.receipt} stands again since ${now.toISOString().slice(0, 10)}.`, {
 		kind: "reinstated",
 		receipt: flip.receipt,
 		plan_id: flip.planId
@@ -12803,6 +12905,18 @@ var TOOLS = [
 		}
 	}
 ];
+/** Offered only when a person started the server with --code: it runs the repository's own code. */
+var CODE_TOOL = {
+	name: "contextcourt-check-code",
+	description: "Run the repository's code that carries an @decision line on both sides of the decision's limit. Use it after changing such code, and when a decision has changed. Finds code that was right until the decision moved. HOLDS is the only pass. For what a new wording would break, give id and text: nothing is changed.",
+	inputSchema: {
+		type: "object",
+		properties: {
+			id: text("With text: the decision to try a new wording of."),
+			text: text("With id: the new wording.")
+		}
+	}
+};
 var checkArgs = object({
 	plan: string().min(1),
 	author: string().min(1).max(80).optional()
@@ -12813,6 +12927,10 @@ var prArgs = object({
 	author: string().min(1).max(80).optional()
 });
 var whyArgs = object({ ruling: string().min(1).max(100) });
+var codeArgs = object({
+	id: string().min(1).optional(),
+	text: string().trim().min(1).optional()
+}).refine((a) => a.id === void 0 === (a.text === void 0), "Give id and text together, or neither.");
 var changeArgs = object({
 	kind: _enum([
 		"add",
@@ -12957,6 +13075,16 @@ async function callTool(o, name, args) {
 			}
 		};
 	}
+	if (name === CODE_TOOL.name && o.code !== void 0) {
+		const { id, text: words } = codeArgs.parse(args);
+		return checkCode({
+			...o,
+			code: o.code
+		}, id && words ? {
+			id,
+			text: words
+		} : void 0);
+	}
 	throw new Error(`There is no tool called ${String(name)}.`);
 }
 /** The reply to one message, or null for a notification. */
@@ -12983,11 +13111,11 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.22.0"
+				version: "0.23.0"
 			}
 		});
 		case "ping": return reply({});
-		case "tools/list": return reply({ tools: TOOLS });
+		case "tools/list": return reply({ tools: o.code === void 0 ? TOOLS : [...TOOLS, CODE_TOOL] });
 		case "tools/call": try {
 			const r = await callTool(o, params.name, params.arguments ?? {});
 			return reply({
@@ -13128,7 +13256,7 @@ async function fileNow(o, datapackId, judged, turns, versions, head, c, leaseMs)
 	const { verdict } = trial.result;
 	const conflict = verdict === "STOP" || verdict === "REVIEW";
 	const remember = version.hash === head;
-	const prior = remember && conflict ? await rulingInMemory(o.meko, datapackId, nonEmpty(j.repeat_of) ?? trial.receipt) : null;
+	const prior = remember && conflict ? await rulingInMemory(o.meko, datapackId, nonEmpty(j.repeat_of) ?? trial.receipt, `${verdict}] ${sentence}`) : null;
 	await fileRuling(o.meko, datapackId, {
 		...c,
 		plan,
@@ -13152,20 +13280,22 @@ async function fileNow(o, datapackId, judged, turns, versions, head, c, leaseMs)
 	};
 }
 /** The auditor's memory of a ruling: the one this check repeats, or the one it saved before it died. */
-async function rulingInMemory(meko, datapackId, receipt) {
-	const find = (m) => writtenBy(m, AGENTS$1.auditor, `[ruling ${receipt} `);
-	const shared = find(await memoriesOn(meko, datapackId, true));
-	if (shared) return {
-		receipt,
-		memoryId: shared,
-		source: "knowledge_base"
-	};
-	const own = find(await memoriesOn(meko, datapackId, false));
-	return own ? {
-		receipt,
-		memoryId: own,
-		source: "memory"
-	} : null;
+async function rulingInMemory(meko, datapackId, receipt, says) {
+	const start = `[ruling ${receipt} `;
+	for (const source of ["knowledge_base", "memory"]) {
+		const m = await findMemory(meko, datapackId, {
+			promoted: source === "knowledge_base",
+			agent: AGENTS$1.auditor,
+			query: `${start}${says}`,
+			is: ({ text }) => text.startsWith(start)
+		});
+		if (m) return {
+			receipt,
+			memoryId: m.id,
+			source
+		};
+	}
+	return null;
 }
 // src/scan/ruleFile.ts
 /**
@@ -14486,7 +14616,7 @@ ${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0
 *   change  add|amend <id> <text>, change  withdraw <id>    make the change and file the retrials
 *   recall                      try every past plan again on the record as it stands, and file what flipped
 *   hook                        the same hook on ExitPlanMode: checks the plan
-*   mcp                         MCP server on stdio
+*   mcp [--code [dir]]          MCP server on stdio. --code also lets the agent run the code tied to a decision
 */
 var say = (s) => process.stdout.write(`${s}\n`);
 var EXIT = {
@@ -14775,12 +14905,17 @@ async function main() {
 			await new Promise((done) => process.stdout.write(r ? `${JSON.stringify(r)}\n` : "", () => done()));
 			return process.exit(0);
 		}
-		case "mcp":
+		case "mcp": {
+			if (args[0] !== void 0 && (args[0] !== "--code" || args.length > 2)) throw new Error("Use: contextcourt mcp, or contextcourt mcp --code [dir]");
+			const served = args[0] ? {
+				...o,
+				code: args[1] ?? "."
+			} : o;
 			for await (const line of createInterface({ input: process.stdin })) {
 				if (!line.trim()) continue;
 				let r;
 				try {
-					r = await answerMcp(o, JSON.parse(line));
+					r = await answerMcp(served, JSON.parse(line));
 				} catch {
 					r = {
 						jsonrpc: "2.0",
@@ -14794,6 +14929,7 @@ async function main() {
 				if (r) say(JSON.stringify(r));
 			}
 			return 0;
+		}
 		default:
 			process.stderr.write("On any git repository, with nothing to set up:\n  contextcourt scan [dir]                 which of your written rules past changes broke\n  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\n  contextcourt prove [dir] --decisions f  run the code tied to a decision, and say whether it still follows it\nOn a shared record in Meko: prove, record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n");
 			return command === void 0 || command === "help" || command === "--help" ? 0 : 1;

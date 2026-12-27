@@ -10,7 +10,7 @@ import type { PriorRuling, TraceStep } from './court';
 import {
   AGENTS,
   firstId,
-  memoriesOn,
+  findMemory,
   nonEmpty,
   openConversation,
   putArtifact,
@@ -227,13 +227,15 @@ async function savedRuling(
   datapackId: string,
   says: string,
 ): Promise<RulingToFile['prior']> {
+  const receiptIn = (text: string) => /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
   for (const source of ['knowledge_base', 'memory'] as const) {
-    const m = await memoriesOn(meko, datapackId, source === 'knowledge_base');
-    for (const [memoryId, text] of m.texts) {
-      const receipt = /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
-      if (receipt && m.writers.get(memoryId) === AGENTS.auditor && text === `[ruling ${receipt} ${says}`)
-        return { memoryId, receipt, source };
-    }
+    const m = await findMemory(meko, datapackId, {
+      promoted: source === 'knowledge_base',
+      agent: AGENTS.auditor,
+      query: `[ruling ${says}`,
+      is: ({ text }) => text === `[ruling ${receiptIn(text)} ${says}`,
+    });
+    if (m) return { memoryId: m.id, receipt: receiptIn(m.text)!, source };
   }
   return null;
 }

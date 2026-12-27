@@ -7,6 +7,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.23.0] - 2026-12-27
+
+### Added
+
+- **`contextcourt-check-code`, a tool for coding agents**: with `contextcourt mcp --code`, Claude Code, Cursor or Codex can run the code tied to a
+  decision, learn that a decision has moved under it, get the failing test, and check the repair. Off unless a person turns it on.
+
+### Changed
+
+- **The incident and `prove` recordings now come from a local Meko server**, not the stand-in, and each names its server and version.
+- Killed checks, run again on a local Meko server: 190 of 190 unfinished checks finished from the trace, over 240 deaths.
+
+### Fixed
+
+- **Older rulings and decisions were missed on a real Meko once a list passed 20 memories.** Meko lists the 20 newest and ignores a page number;
+  the court asked for later pages and got the same 20 again. It now searches for the exact memory, and calls a shared ruling lost only when it
+  has seen the whole list.
+
 ## [0.22.0] - 2026-12-27
 
 ### Added
@@ -460,6 +478,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.23.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0
