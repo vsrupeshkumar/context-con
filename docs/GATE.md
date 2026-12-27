@@ -165,6 +165,47 @@ In GitHub Actions, with the two secrets set, this shows the ruling on the run's 
 
 The workflow above has not been run on GitHub. Secrets are not given to pull requests from forks.
 
+## 2c. Check the code itself
+
+A plan can agree and the code still be wrong, and code that was right goes wrong when the decision changes. Tie the code to the
+decision with one comment:
+
+```ts
+// @decision R17 needsSecondApproval(cents, env)
+export function needsSecondApproval(cents: number, environment: string): boolean {
+```
+
+```bash
+npx github:vsrupeshkumar/context-con prove --decisions decisions.json             # offline, from a file
+npx github:vsrupeshkumar/context-con prove                                        # from the shared record; files the result
+npx github:vsrupeshkumar/context-con prove --if "R17=Refunds of at least \$2,500 require a second approval in production."
+npx github:vsrupeshkumar/context-con prove --write-test tests/decisions           # a failing test for what is broken
+npx github:vsrupeshkumar/context-con prove --history                              # what is on file about this code
+```
+
+**This runs your repository's code.** Use it where you would run its tests. The process gets no environment variables, cannot write or start programs, and
+can read only the repository (Node 22.13 or newer; older ones do not enforce it). Its network is not blocked. The GitHub Action above never runs it.
+
+| Answer         | Exit code | What it means                                                                                        |
+| -------------- | --------: | ---------------------------------------------------------------------------------------------------- |
+| HOLDS          |         0 | Right on both sides of every limit this decision has had                                             |
+| OUT OF DATE    |         2 | It gives the answers of an earlier version of the decision, at every amount tried                    |
+| WRONG          |         2 | It fits no version that could be read                                                                |
+| DECISION ENDED |         3 | The decision was withdrawn and nothing replaced it. A person has to say what the code should do      |
+| NOT TESTED     |         4 | It did not load, did not answer yes or no, or the decision cannot be read as one limit. Never a pass |
+
+Writing the comment:
+
+- The call answers yes exactly where the decision's words put the amount: "at least $2,500" is from $2,500, "must not exceed 20%" is
+  above 20%. Put `!` in front for code that answers the other way round. The output says how the words were read.
+- Hand it one of `cents`, `amount`, `dollars`, `euros`, `pounds`, `ms`, `seconds`, `minutes`, `hours`, `days`, `weeks`, `months`, `years`,
+  `percent` or `count`, anywhere in the call: `check({ total: cents })`. `env` is the environment the decision names.
+- For a constant: `// @decision R30 RETENTION_YEARS = years`.
+- Name the decision without its version. The one in force is used.
+
+Limits: JavaScript and TypeScript that Node can load by itself (no JSX, no path aliases); exported names only; one figure per decision;
+nothing is found that no comment names, though lines that still hold an old money figure are listed as places to look.
+
 ## 3. MCP server (Claude Code, Cursor, Codex, any MCP client)
 
 ```bash

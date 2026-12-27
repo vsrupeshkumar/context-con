@@ -19,6 +19,7 @@ import {
   type IncidentCase,
   type Patch,
 } from '../meko/incident';
+import { CODE } from '../meko/code';
 import { longDate, VERDICT_WORD, type Verdict } from '../meko/runs';
 
 const plan = caseOf('01')!;
@@ -36,6 +37,7 @@ const PANELS = [
   ['evidence', 'Show the evidence'],
   ['then', 'Yesterday / Today'],
   ['test', 'View recorded test'],
+  ['code', 'Find outdated code'],
   ['others', 'Why didn’t the other plan change?'],
 ] as const;
 type Panel = (typeof PANELS)[number][0];
@@ -106,6 +108,7 @@ export function Incident({ caseId, onCase }: { caseId?: string | undefined; onCa
         {panel === 'evidence' && <Evidence onCase={onCase} />}
         {panel === 'then' && <ThenAndNow />}
         {panel === 'test' && <CodeTest />}
+        {panel === 'code' && <OutdatedCode />}
         {panel === 'others' && <Others onCase={onCase} />}
       </section>
 
@@ -299,6 +302,59 @@ function CodeTest() {
   );
 }
 
+const PROOF_WORD: Record<string, string> = { holds: 'Holds', outdated: 'Out of date', wrong: 'Wrong' };
+
+function OutdatedCode() {
+  const { before, after, repaired, test, steps } = CODE;
+  const said = steps.find((s) => s.title === 'The same code is now out of date')!;
+  const stages = [
+    { p: before, when: 'Before the change', note: 'The code was right, and that is on file.' },
+    {
+      p: after,
+      when: 'After it, same code',
+      note: `Nobody touched the file. It still follows ${after.follows!.id}: ${after.follows!.reads}.`,
+    },
+    { p: repaired, when: 'After the repair', note: 'Run again on the same amounts, on the new file.' },
+  ];
+  return (
+    <>
+      <h2>Which code did the change break?</h2>
+      <p>
+        One comment ties the function to its decision. After the decision changed, <code>prove</code> ran the
+        code on both sides of the old limit and the new one.
+      </p>
+      <ol className="inc-stages">
+        {stages.map(({ p, when, note }) => (
+          <li key={when}>
+            <h3>{when}</h3>
+            <p>
+              <b className={p.outcome === 'holds' ? 'inc-pass' : 'inc-fail'}>{PROOF_WORD[p.outcome]}</b> under{' '}
+              {p.decision!.id}, {p.rows.filter((r) => r.got === r.want).length} of {p.rows.length} amounts
+              right
+            </p>
+            <p>{note}</p>
+            <p className="mono">{p.receipt}</p>
+          </li>
+        ))}
+      </ol>
+      <p>
+        At {after.witness!.words} the decision asks for approval and the old code does not. The command then
+        wrote the missing test: it {test.red === 0 ? 'passed' : 'failed'} on the old code and{' '}
+        {test.green === 0 ? 'passed' : 'failed'} on the repair.
+      </p>
+      <pre className="inc-term" tabIndex={0} aria-label="What the command printed">
+        {`$ ${said.command}\n${said.out}`}
+      </pre>
+      <details>
+        <summary>The test it wrote</summary>
+        <pre className="inc-term" tabIndex={0} aria-label="The test file">
+          {test.source}
+        </pre>
+      </details>
+    </>
+  );
+}
+
 function Others({ onCase }: { onCase: (id: string) => void }) {
   const r = reworded.impact!;
   return (
@@ -376,8 +432,10 @@ function Timeline() {
         </li>
         <li>
           <b>A check was killed after each of its {recovery.kills.length} calls in turn.</b> Every one ended
-          in the same ruling, filed once. Two processes asking at the same moment also agreed, but left{' '}
-          {recovery.race.left.rulings} copies in memory.
+          in the same ruling, filed once. Two processes asking at the same moment left{' '}
+          {recovery.race.left.rulings === 1 ? 'one ruling' : `${recovery.race.left.rulings} rulings`}. So did{' '}
+          {CODE.race.processes} in a separate run
+          {CODE.race.shared + CODE.race.unshared === 1 ? '' : ', which left more than one'}.
         </li>
       </ol>
     </section>

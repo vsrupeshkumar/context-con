@@ -22,22 +22,30 @@ and rewrites `incident.json`. The page then says it was recorded on Meko.
 5. The code is tested apart from the plan, in its own process, against amounts written down by hand from the policy.
 6. A check is killed (`SIGKILL`) after each call it makes, and finished by another process.
 
+## Which code did the change break?
+
+`npm run build:cli && npm run demo:code` runs the built command line on a small git repository made for the run, and writes `code.json`, shown
+under **Find outdated code**. The function is approved under $5,000 and that is filed. The limit drops to $2,500. The same file, untouched, is
+now **out of date**: it gives the old rule's answer at every amount tried, and is wrong at $3,000. The command writes a test that fails;
+the repair makes it pass; the three results stay on file for any later process. How to use it: [GATE.md](../GATE.md#2c-check-the-code-itself).
+
 ## Three outcomes, not one
 
-| Plan | Before | After | Why |
-| --- | --- | --- | --- |
-| Approval from $5,000 | CLEAR | STOP | The rule it rested on was replaced |
-| The ledger is owned by @mei | CLEAR | CLEAR | Nothing it rests on changed |
-| Records are kept for 7 years | CLEAR | CLEAR | Same ruling, but it now rests on different words |
+| Plan                         | Before | After | Why                                              |
+| ---------------------------- | ------ | ----- | ------------------------------------------------ |
+| Approval from $5,000         | CLEAR  | STOP  | The rule it rested on was replaced               |
+| The ledger is owned by @mei  | CLEAR  | CLEAR | Nothing it rests on changed                      |
+| Records are kept for 7 years | CLEAR  | CLEAR | Same ruling, but it now rests on different words |
 
 A gate that lists only changed verdicts would miss the third.
 
 ## What it does not show
 
 - **No coding agent took part.** The names on the plans are labels on processes this script started.
-- **Two checks of one plan at the same moment agree, but leave two copies of the ruling in memory.** Meko's `memory_add` has
-  no way to say "only once", and neither process can see the other's in time. Checks that die and are resumed leave one.
-- **The code test covers one function.** It says nothing about other code.
+- **One ruling from many checks at once rests on Meko's `seed`.** Two checks of one plan at the same moment used to leave two copies
+  of the ruling. Now each first saves a claim under the same seed, and the one Meko keeps does the saving. That held for 2 processes
+  here and 50 in `npm run demo:code`, on the stand-in. It has not been tried under load on Meko itself.
+- **The code tests cover one function.** They say nothing about other code.
 - **One expectation was corrected after the first run.** Work under an expired exception was written down as STOP; the gate
   gives it to a person (REVIEW), as it did before this incident existed. The fixture says so under `revised`.
 - **One gap was found by the run and fixed.** "Raise the batch limit to 200" came back UNCHECKED once the limit was 200, and is

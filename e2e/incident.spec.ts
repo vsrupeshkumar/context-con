@@ -26,7 +26,7 @@ test('answers five questions on one laptop screen, and says what recorded it', a
   expect(box.y + box.height).toBeLessThan(768 - 45);
 });
 
-test('four closer looks, by keyboard', async ({ page }) => {
+test('five closer looks, by keyboard', async ({ page }) => {
   await open(page);
   const panel = page.getByRole('tabpanel');
   await expect(panel).toContainText('Refunds of at least $2,500 require a second approval in production.');
@@ -40,6 +40,9 @@ test('four closer looks, by keyboard', async ({ page }) => {
   await expect(panel.getByRole('row', { name: /^\$2,500 / })).toContainText('YesFailFailPass');
   await expect(panel).toContainText('Code has not been tested');
   await expect(panel).toContainText('No person has approved any of these.');
+  await page.keyboard.press('ArrowRight');
+  await expect(panel).toContainText('Out of date under R17.v2, 4 of 8 amounts right');
+  await expect(panel).toContainText('it failed on the old code and passed on the repair');
   await page.keyboard.press('ArrowRight');
   await expect(panel).toContainText('It rests on R21, which nobody touched.');
   await expect(panel).toContainText('It now rests on R30.v2');

@@ -7,6 +7,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.22.0] - 2026-12-27
+
+### Added
+
+- **`contextcourt prove`**: runs the code a comment ties to a decision (`// @decision R17 needsApproval(cents, env)`) on both sides of
+  every limit that decision has had. Code that still follows the replaced version is reported as **out of date**, apart from code that is wrong.
+- `prove --write-test DIR` writes a `node:test` file that fails until the code is repaired; `prove --if "ID=words"` shows what a change would
+  break before it is made; `prove --history` reads the results on file in Meko.
+- `npm run demo:code`: the whole loop on the built command line, and 50 processes checking one plan at once. Shown on the incident page
+  under "Find outdated code".
+
+### Fixed
+
+- **Checks in separate processes at the same moment left one ruling each** (50 from 50). They now leave one. Each new ruling costs two more
+  conversation turns, so a first `npm run meko` sends 59, up from 43. Seen on the stand-in only, not yet under load on Meko.
+
 ## [0.21.0] - 2026-12-24
 
 ### Added
@@ -444,6 +460,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.22.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.18.0...v0.19.0

@@ -84,10 +84,10 @@ export async function openRecord(o: GateOptions) {
   return { datapackId, record };
 }
 
-/** Checks under way, by server. Two of one plan at once would each find no ruling yet, and both would file one. */
+/** Checks under way, by server: work this process need not do twice. Between processes, once.ts sees to it. */
 const underWay = new WeakMap<MekoTools, Map<string, Promise<GateResult>>>();
 
-/** The same plan, asked twice at the same moment, is one check with one ruling. Holds within this process. */
+/** The same plan, asked twice at the same moment, is one check with one ruling. */
 export function checkOnePlan(o: GateOptions, plan: { text: string; author: string }): Promise<GateResult> {
   const running = underWay.get(o.meko) ?? new Map<string, Promise<GateResult>>();
   underWay.set(o.meko, running);

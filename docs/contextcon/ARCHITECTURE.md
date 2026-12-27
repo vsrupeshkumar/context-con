@@ -118,6 +118,17 @@ flowchart TB
   again: it is put together from the plan's turn and the version of the record the judge named, must come to the
   judge's receipt, and is then filed. If the record has moved on since, it is filed but not shared, and recall says
   whether it still holds. Checks younger than two minutes are left alone.
+- **One ruling from many processes** (`src/meko/once.ts`): checks that share nothing but Meko may all find that a ruling is not
+  saved yet. Each saves a claim turn under one fixed `seed` and reads back whose claim was kept. That one adds and promotes the memory
+  and saves the outcome; the rest wait up to three seconds and use it. A claim is a lease of two minutes. If its holder dies, a check
+  that finds the claim still rules, marks its case `ruling_pending`, and `resume` saves the ruling, looking first whether the dead
+  process got that far. Not ruled out: a holder that stalls for longer than the lease between looking and writing. The clerk's
+  version numbers do not use this: two people changing the record at the same moment is reported by the audit, as before.
+- **Code** (`contextcourt prove`, `src/code/`): a comment names a decision and how to call the code. The decision is read by a strict
+  reader of its own (one sentence, one figure, no exception, or it says why not), the amounts are worked out from every version of the
+  decision, and the code runs in a process with no environment variables, no writes and no files but the repository's, where Node can
+  enforce that. The network is not blocked. A result is bound to the hash of every repository file that was loaded, and filed as an artifact and an
+  auditor's turn (`src/meko/codeProof.ts`).
 - **Why** (`contextcourt why`, `src/meko/why.ts`): one ruling in plain words, from the audit of the datapack: plan,
   evidence, rule, outcome, handoffs, time and tokens, and whether it still adds up. What would change it is found by
   trying: the plan without a decision (`src/core/causation.ts`), and the plan with the decision's words in place of

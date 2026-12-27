@@ -1,0 +1,300 @@
+{
+ "kind": "contextcon-code-run",
+ "server": {
+  "kind": "stand-in server (not Meko)"
+ },
+ "node": "v22.24.0",
+ "ranAt": "2026-12-27T09:59:40.271Z",
+ "steps": [
+  {
+   "title": "The team decides",
+   "command": "contextcourt record decisions.json",
+   "exit": 0,
+   "out": "Version 1 filed: 1 added, 0 changed, 0 taken off."
+  },
+  {
+   "title": "An agent plans to it",
+   "command": "contextcourt check --author claude-code",
+   "exit": 0,
+   "out": "ContextCourt: CLEAR. Every sentence of the plan was read and agrees with the record. A person still approves it.\nReceipt pc_b2cd4fc4428dfc6d."
+  },
+  {
+   "title": "The code is run, and holds",
+   "command": "contextcourt prove .",
+   "exit": 0,
+   "out": "HOLDS          src/refund.ts:4  needsSecondApproval(cents, env)\n    R17 says: \"Refunds of at least $5,000 require a second approval in production.\" Read as: from $5,000 in production.\n    5 of 5 amounts right. Receipt cp_e3011b2005fd.\n\n1 result filed in Meko."
+  },
+  {
+   "title": "What would a lower limit break?",
+   "command": "contextcourt prove . --if \"R17=Refunds of at least $2,500 require a second approval in production.\"",
+   "exit": 2,
+   "out": "If the decision changed to these words. Nothing was changed.\n\nOUT OF DATE    src/refund.ts:4  needsSecondApproval(cents, env)\n    R17.v2 says: \"Refunds of at least $2,500 require a second approval in production.\" Read as: from $2,500 in production.\n    The code still follows R17, in force until 2026-12-27: from $5,000 in production.\n    At $3,000 the decision's answer is yes. The code says no.\n    4 of 8 amounts right. Receipt cp_75fc9b1296de.\n\nNot tested, but still has the old figure of R17: src/email.ts:1 (5,000)"
+  },
+  {
+   "title": "The decision changes",
+   "command": "contextcourt change amend R17 \"Refunds of at least $2,500 require a second approval in production.\"",
+   "exit": 0,
+   "out": "1 past rulings tried again; 1 flipped. 1 of them had read a changed decision; 0 had not, because it was not there.\n- plan_a5f2067de15e (claude-code): CLEAR -> STOP, because of R17, R17.v2. The plan says \"Refunds of at least $5,000 require a second approval in production.\" but decision R17.v2 says \"Refunds of at least $2,500 require a second approval in production.\". at $2,500 the decision requires the approval and the plan skips it\nCode tied to a decision was not run. To do that: contextcourt prove"
+  },
+  {
+   "title": "The same code is now out of date",
+   "command": "contextcourt prove . --write-test tests",
+   "exit": 2,
+   "out": "OUT OF DATE    src/refund.ts:4  needsSecondApproval(cents, env)\n    R17.v2 says: \"Refunds of at least $2,500 require a second approval in production.\" Read as: from $2,500 in production.\n    The code still follows R17, in force until 2026-12-27: from $5,000 in production.\n    At $3,000 the decision's answer is yes. The code says no.\n    4 of 8 amounts right. Receipt cp_75fc9b1296de.\n\nNot tested, but still has the old figure of R17: src/email.ts:1 (5,000)\nWrote tests/r17-refund.test.mjs\n  node --experimental-transform-types --test tests/r17-refund.test.mjs\n1 result filed in Meko."
+  },
+  {
+   "title": "The repaired code holds",
+   "command": "contextcourt prove .",
+   "exit": 0,
+   "out": "HOLDS          src/refund.ts:4  needsSecondApproval(cents, env)\n    R17.v2 says: \"Refunds of at least $2,500 require a second approval in production.\" Read as: from $2,500 in production.\n    8 of 8 amounts right. Receipt cp_07bce1f20ea0.\n\nNot tested, but still has the old figure of R17: src/email.ts:1 (5,000)\n1 result filed in Meko."
+  },
+  {
+   "title": "Another process reads the history",
+   "command": "contextcourt prove . --history",
+   "exit": 0,
+   "out": "2026-12-27 09:59  R17      holds    src/refund.ts  cp_e3011b2005fd\n2026-12-27 09:59  R17.v2   outdated src/refund.ts  cp_75fc9b1296de  still follows R17\n2026-12-27 09:59  R17.v2   holds    src/refund.ts  cp_07bce1f20ea0"
+  }
+ ],
+ "before": {
+  "binding": {
+   "file": "src/refund.ts",
+   "line": 4,
+   "decision": "R17",
+   "call": "needsSecondApproval(cents, env)",
+   "given": "cents",
+   "kind": "answer"
+  },
+  "outcome": "holds",
+  "decision": {
+   "id": "R17",
+   "text": "Refunds of at least $5,000 require a second approval in production."
+  },
+  "reads": "from $5,000 in production",
+  "follows": null,
+  "rows": [
+   {
+    "given": 250000,
+    "words": "$2,500",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 499999,
+    "words": "$4,999.99",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 500000,
+    "words": "$5,000",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 500001,
+    "words": "$5,000.01",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 1000000,
+    "words": "$10,000",
+    "want": true,
+    "got": true
+   }
+  ],
+  "witness": null,
+  "exports": [
+   "needsSecondApproval"
+  ],
+  "environment": "production",
+  "sources": {
+   "src/refund.ts": "6edf630cca770154b920946655d23a6e8439298e7ccdcfb343e93bdbb19d2d43"
+  },
+  "problem": null,
+  "receipt": "cp_e3011b2005fd"
+ },
+ "after": {
+  "binding": {
+   "file": "src/refund.ts",
+   "line": 4,
+   "decision": "R17",
+   "call": "needsSecondApproval(cents, env)",
+   "given": "cents",
+   "kind": "answer"
+  },
+  "outcome": "outdated",
+  "decision": {
+   "id": "R17.v2",
+   "text": "Refunds of at least $2,500 require a second approval in production."
+  },
+  "reads": "from $2,500 in production",
+  "follows": {
+   "id": "R17",
+   "text": "Refunds of at least $5,000 require a second approval in production.",
+   "until": "2026-12-27",
+   "reads": "from $5,000 in production"
+  },
+  "rows": [
+   {
+    "given": 125000,
+    "words": "$1,250",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 249999,
+    "words": "$2,499.99",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 250000,
+    "words": "$2,500",
+    "want": true,
+    "got": false
+   },
+   {
+    "given": 250001,
+    "words": "$2,500.01",
+    "want": true,
+    "got": false
+   },
+   {
+    "given": 300000,
+    "words": "$3,000",
+    "want": true,
+    "got": false
+   },
+   {
+    "given": 499999,
+    "words": "$4,999.99",
+    "want": true,
+    "got": false
+   },
+   {
+    "given": 500000,
+    "words": "$5,000",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 500001,
+    "words": "$5,000.01",
+    "want": true,
+    "got": true
+   }
+  ],
+  "witness": {
+   "given": 300000,
+   "words": "$3,000",
+   "want": true,
+   "got": false
+  },
+  "exports": [
+   "needsSecondApproval"
+  ],
+  "environment": "production",
+  "sources": {
+   "src/refund.ts": "6edf630cca770154b920946655d23a6e8439298e7ccdcfb343e93bdbb19d2d43"
+  },
+  "problem": null,
+  "receipt": "cp_75fc9b1296de"
+ },
+ "repaired": {
+  "binding": {
+   "file": "src/refund.ts",
+   "line": 4,
+   "decision": "R17",
+   "call": "needsSecondApproval(cents, env)",
+   "given": "cents",
+   "kind": "answer"
+  },
+  "outcome": "holds",
+  "decision": {
+   "id": "R17.v2",
+   "text": "Refunds of at least $2,500 require a second approval in production."
+  },
+  "reads": "from $2,500 in production",
+  "follows": null,
+  "rows": [
+   {
+    "given": 125000,
+    "words": "$1,250",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 249999,
+    "words": "$2,499.99",
+    "want": false,
+    "got": false
+   },
+   {
+    "given": 250000,
+    "words": "$2,500",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 250001,
+    "words": "$2,500.01",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 300000,
+    "words": "$3,000",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 499999,
+    "words": "$4,999.99",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 500000,
+    "words": "$5,000",
+    "want": true,
+    "got": true
+   },
+   {
+    "given": 500001,
+    "words": "$5,000.01",
+    "want": true,
+    "got": true
+   }
+  ],
+  "witness": null,
+  "exports": [
+   "needsSecondApproval"
+  ],
+  "environment": "production",
+  "sources": {
+   "src/refund.ts": "59ca1c881b96c0313d590f1302cd034bb7f67bbdaff4695bae5491f4e6394266"
+  },
+  "problem": null,
+  "receipt": "cp_07bce1f20ea0"
+ },
+ "test": {
+  "source": "// Written by contextcourt prove. Change the decision, not this file.\n// R17.v2: \"Refunds of at least $2,500 require a second approval in production.\"\nimport assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { needsSecondApproval } from \"../src/refund.ts\";\n\nconst env = \"production\";\nfor (const [amount, given, expected] of [\n  [\"$1,250\", 125000, false],\n  [\"$2,499.99\", 249999, false],\n  [\"$2,500\", 250000, true],\n  [\"$2,500.01\", 250001, true],\n  [\"$3,000\", 300000, true],\n  [\"$4,999.99\", 499999, true],\n  [\"$5,000\", 500000, true],\n  [\"$5,000.01\", 500001, true],\n])\n  test(`R17.v2 at ${amount}`, () => {\n    const cents = given;\n    assert.equal(needsSecondApproval(cents, env), expected);\n  });\n",
+  "red": 1,
+  "green": 0
+ },
+ "race": {
+  "processes": 50,
+  "stopped": 50,
+  "receipts": 1,
+  "shared": 1,
+  "unshared": 0,
+  "cases": 1,
+  "problems": [],
+  "tookMs": 3008
+ },
+ "expected": {
+  "total": 16,
+  "failed": []
+ }
+}

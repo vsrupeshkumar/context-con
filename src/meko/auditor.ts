@@ -10,13 +10,17 @@ import type { PriorRuling, TraceStep } from './court';
 import {
   AGENTS,
   firstId,
+  memoriesOn,
+  nonEmpty,
   openConversation,
   putArtifact,
   saveTurn,
+  sha256,
   strings,
   turnHash,
   type SavedTurn,
 } from './desk';
+import { once } from './once';
 import type { DecisionOnRecord } from './record';
 
 /** The last step a check that died had done: the plan was submitted, or the judge had ruled. */
@@ -40,6 +44,8 @@ export interface RulingToFile {
   /** False for a ruling on an old version of the record: it is filed, but other agents are not told it holds. */
   remember: boolean;
   resumedFrom?: LastStep;
+  /** How long another check may take to save the same ruling before this one takes over. */
+  leaseMs?: number;
 }
 
 export interface FiledRuling {
@@ -55,7 +61,6 @@ export interface FiledRuling {
 
 export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingToFile): Promise<FiledRuling> {
   const { result, receipt } = r.trial;
-  const { prior } = r;
   const agent = AGENTS.auditor;
   const steps: TraceStep[] = [];
   const say = (action: string, detail: string) => steps.push({ agent, action, detail });
@@ -68,25 +73,12 @@ export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingT
   const base = { datapack_id: datapackId, agent_id: agent, conversation_id: conversation };
 
   const conflict = result.verdict === 'STOP' || result.verdict === 'REVIEW';
-  const remembered = r.remember && conflict && !prior;
-  let rulingMemoryId: string | null = null;
-  let promoted = false;
-  if (remembered) {
-    const reply = await meko.call('memory_add', {
-      ...base,
-      text: `[ruling ${receipt} ${result.verdict}] ${r.sentence}`,
-      metadata: JSON.stringify({ kind: 'ruling', receipt, plan_id: r.planId, verdict: result.verdict }),
-    });
-    rulingMemoryId = firstId(reply);
-    say('remembered the ruling (memory_add)', `Receipt ${receipt}.`);
-  }
-  // A STOP nobody else can find yet: one just saved, or one an earlier run could not share.
-  const toShare = rulingMemoryId ?? (prior?.source === 'memory' ? prior.memoryId : null);
-  if (r.remember && result.verdict === 'STOP' && toShare) {
+  // Whether Meko shares a memory with everyone on the datapack now. A refusal is told, not thrown.
+  const share = async (id: string): Promise<boolean> => {
     try {
-      const pr = (await meko.call('memory_promote', { ...base, memory_ids: [toShare] })) as Json | null;
-      promoted = [...strings(pr?.inserted_ids), ...strings(pr?.updated_ids)].includes(toShare);
-      if (promoted)
+      const pr = (await meko.call('memory_promote', { ...base, memory_ids: [id] })) as Json | null;
+      const done = [...strings(pr?.inserted_ids), ...strings(pr?.updated_ids)].includes(id);
+      if (done)
         say(
           "promoted it to the datapack's shared knowledge (memory_promote)",
           "Everyone on the datapack now finds it, not only this account's agents.",
@@ -96,14 +88,67 @@ export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingT
           'asked Meko to promote it (memory_promote)',
           `Meko did not promote it (not found: ${strings(pr?.not_found_ids).join(', ') || 'none'}). It stays a memory this account's agents find.`,
         );
+      return done;
     } catch (e) {
       if (!(e instanceof MekoError)) throw e;
       say(
         'could not promote it (memory_promote)',
         `Meko answered ${e.code}. It stays a memory this account's agents find.`,
       );
+      return false;
     }
-  }
+  };
+
+  let { prior } = r;
+  let remembered = false;
+  let pending = false;
+  let rulingMemoryId: string | null = null;
+  let promoted = false;
+  if (r.remember && conflict && !prior) {
+    const says = `${result.verdict}] ${r.sentence}`;
+    // Checks that share nothing but Meko may all find no ruling yet, and all set out to save it.
+    const saved = await once(
+      meko,
+      { datapackId, agent, key: `ruling-${sha256(says)}`, leaseMs: r.leaseMs },
+      async (again) => {
+        const found = again ? await savedRuling(meko, datapackId, says) : null;
+        let id = found?.memoryId ?? null;
+        if (!found) {
+          const reply = await meko.call('memory_add', {
+            ...base,
+            text: `[ruling ${receipt} ${says}`,
+            metadata: JSON.stringify({ kind: 'ruling', receipt, plan_id: r.planId, verdict: result.verdict }),
+          });
+          id = firstId(reply);
+          remembered = true;
+          say('remembered the ruling (memory_add)', `Receipt ${receipt}.`);
+        }
+        const shared =
+          found?.source === 'knowledge_base' || (result.verdict === 'STOP' && !!id && (await share(id)));
+        return { receipt: found?.receipt ?? receipt, memory_id: id, shared };
+      },
+    );
+    const memoryId = nonEmpty(saved.value?.memory_id);
+    if (!saved.value) {
+      pending = true;
+      say(
+        'left the ruling to be saved',
+        'Another check set out to save the same ruling and has not finished. `resume` saves it if that check died.',
+      );
+    } else if (remembered) {
+      rulingMemoryId = memoryId;
+      promoted = saved.value.shared === true;
+    } else if (memoryId) {
+      prior = {
+        memoryId,
+        receipt: String(saved.value.receipt),
+        source: saved.value.shared ? 'knowledge_base' : 'memory',
+      };
+      say('found the ruling already saved', `Another check saved it as ${prior.receipt}.`);
+    }
+  } else if (r.remember && result.verdict === 'STOP' && prior?.source === 'memory')
+    // One an earlier run could not share.
+    promoted = await share(prior.memoryId);
 
   const caseFile = await buildCaseFile(r);
   let artifactHash: string | null = null;
@@ -128,17 +173,19 @@ export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingT
     { datapackId, agent, conversation },
     {
       input: `Verdict ${result.verdict} on plan ${r.planId}, receipt ${receipt}.`,
-      output: prior
-        ? 'Already ruled; receipt stored for this plan.'
-        : rulingMemoryId
-          ? promoted
-            ? "Ruling saved and promoted to the datapack's shared knowledge."
-            : 'Ruling saved as a memory.'
-          : remembered
-            ? 'Ruling sent, but Meko returned no memory id.'
-            : conflict
-              ? 'Filed, not shared: the record has changed since this ruling.'
-              : 'Nothing to remember: no conflict.',
+      output: pending
+        ? 'Filed. Another check is saving the ruling.'
+        : prior
+          ? 'Already ruled; receipt stored for this plan.'
+          : rulingMemoryId
+            ? promoted
+              ? "Ruling saved and promoted to the datapack's shared knowledge."
+              : 'Ruling saved as a memory.'
+            : remembered
+              ? 'Ruling sent, but Meko returned no memory id.'
+              : conflict
+                ? 'Filed, not shared: the record has changed since this ruling.'
+                : 'Nothing to remember: no conflict.',
       reasoning:
         'Only STOP and REVIEW become rulings; a CLEAR or UNCHECKED plan teaches the next agent nothing. A STOP is promoted so everyone on the datapack finds it.',
       plan: remembered
@@ -156,10 +203,11 @@ export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingT
         ruling_memory_id: rulingMemoryId ?? same?.memoryId ?? null,
         promoted: shared,
         artifact_hash: artifactHash,
+        ...(pending ? { ruling_pending: true } : {}),
         ...(r.resumedFrom ? { resumed_from: r.resumedFrom } : {}),
       },
       // A run that could not store the case file, or share the ruling, may be followed by one that can.
-      seed: `audit:${r.planId}:${receipt}:${r.recordVersion.slice(0, 16)}:${artifactHash ? 'filed' : 'unfiled'}:${shared ? 'shared' : 'own'}`,
+      seed: `audit:${r.planId}:${receipt}:${r.recordVersion.slice(0, 16)}:${artifactHash ? 'filed' : 'unfiled'}:${shared ? 'shared' : pending ? 'pending' : 'own'}`,
     },
   );
   return {
@@ -171,4 +219,21 @@ export async function fileRuling(meko: MekoTools, datapackId: string, r: RulingT
     butFor: caseFile.but_for,
     steps,
   };
+}
+
+/** The auditor's memory of a ruling with this verdict and reason, saved by a check that then died. */
+async function savedRuling(
+  meko: MekoTools,
+  datapackId: string,
+  says: string,
+): Promise<RulingToFile['prior']> {
+  for (const source of ['knowledge_base', 'memory'] as const) {
+    const m = await memoriesOn(meko, datapackId, source === 'knowledge_base');
+    for (const [memoryId, text] of m.texts) {
+      const receipt = /^\[ruling (pc_[0-9a-f]+) /.exec(text)?.[1];
+      if (receipt && m.writers.get(memoryId) === AGENTS.auditor && text === `[ruling ${receipt} ${says}`)
+        return { memoryId, receipt, source };
+    }
+  }
+  return null;
 }

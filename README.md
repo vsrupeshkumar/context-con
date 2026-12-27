@@ -42,6 +42,24 @@ It is for hard rules: leave a file alone, use one package manager, never push to
 such a rule, but it could check only about one instruction in a hundred, and it lists the rest as not checked
 ([count and limits](benchmarks/rulefiles/README.md)).
 
+**When a decision changes, find the code it broke.** One comment ties a function to its decision:
+
+```ts
+// @decision R17 needsSecondApproval(cents, env)
+```
+
+```text
+$ npx github:vsrupeshkumar/context-con prove --write-test tests
+OUT OF DATE    src/refund.ts:4  needsSecondApproval(cents, env)
+    R17.v2 says: "Refunds of at least $2,500 require a second approval in production." Read as: from $2,500 in production.
+    The code still follows R17, in force until 2026-12-27: from $5,000 in production.
+    At $3,000 the decision's answer is yes. The code says no.
+Wrote tests/r17-refund.test.mjs
+```
+
+Nobody touched that file: it was right until the rule moved. The code is run, not read, and no model is asked. The test fails until
+the code is repaired ([how to use it, and its limits](docs/GATE.md#2c-check-the-code-itself)).
+
 **What a file cannot hold goes on the shared record.**
 
 Claude Code, Cursor and Codex write a plan before they write code. ContextCourt checks that plan against what your
@@ -58,7 +76,8 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1168 / 1168** unit tests            | and 39 browser tests                                         |
+| **1** shared ruling                   | from 50 processes checking one plan at once, on a stand-in   |
+| **1204 / 1204** unit tests            | and 39 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -259,8 +278,8 @@ export MEKO_MCP_URL=https://mcp.mekodata.ai/mcp MEKO_TOKEN=<your Meko key>
 - A run exits non-zero if a labelled contradiction is cleared or a decision does not replay to the same receipt.
 - `MEKO_DATAPACK` names the datapack (defaults: `contextcourt-decisions` and `contextcourt-science`). Running again on
   the same one is safe: nothing is stored twice, and every earlier STOP or REVIEW is recognized as a repeat.
-- Meko's free plan is a one-time allowance of 1,000 conversation turns and 1,000 searches. A run sends 43 turns and 14
-  searches, so plan on about 20 runs, keep one datapack name, and run `npm run meko:check` first.
+- Meko's free plan is a one-time allowance of 1,000 conversation turns and 1,000 searches. A run sends 59 turns and 14
+  searches, so plan on about 16 runs, keep one datapack name, and run `npm run meko:check` first.
 
 </details>
 
@@ -356,6 +375,9 @@ $ npm run -s contextcourt preview add DEC-140 "loyalty points migration must be 
 decision that starts or ends by its own date counts as changed. Meko's promotion is one-way, so the recall notice is how
 the next agent learns that a shared STOP is out of date. `tests/unit/meko-retrial.test.ts` compares recall with a full
 re-run of the court for every decision on the record, removed and added.
+
+Recall is about plans. For the code those plans became, run `contextcourt prove`: it tells code that was never right from code that was
+right until the decision changed, and `prove --if "R17=new words"` says what a change would break before anyone makes it.
 
 ## When a check dies: resume
 
@@ -649,13 +671,13 @@ for your decision. **Download report** saves the results as JSON. Covered by `se
 
 ## Against the judging criteria
 
-| Criterion (weight)        | Where to look                                                                                                                                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko)) |
-| Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                              |
-| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1168 / 1168 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
-| Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time))                          |
-| Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script     |
+| Criterion (weight)        | Where to look                                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko))                                             |
+| Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                                                                          |
+| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1204 / 1204 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                                                                      |
+| Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time)); `prove` finds approved code that a changed decision put out of date |
+| Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script                                                 |
 
 Theme 07's expected outcomes: a multi-agent system that makes real decisions (14 plan checks by six
 agents per run); traces for 10 or more decisions (14 per run); an "explain this decision" walkthrough
@@ -682,14 +704,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1168 / 1168** (107 files) · coverage thresholds in CI                                                     |
+| Unit tests            | **1204 / 1204** (109 files) · coverage thresholds in CI                                                     |
 | Browser               | 39 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1168 / 1168 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1204 / 1204 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -698,6 +720,7 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 | ------------------ | -------------------------------------------------------------------------- |
 | `src/core/`        | The engine: reading sentences, comparing claims, plan check, receipts      |
 | `src/scan/`        | `scan` and `guard`: a repository's own rules, held against its own history |
+| `src/code/`        | `prove`: runs code on both sides of a decision's limit                     |
 | `src/meko/`        | The court on Meko: clerk, judge, auditor, gate, audit, resume, why, recall |
 | `src/frontend/`    | The pages, running the same engine in the browser                          |
 | `src/security/`    | Injection screening and personal-data redaction                            |
@@ -710,27 +733,30 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Status: what is real and what is not yet
 
-| Claim                                     | Status                                                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                            |
-| The court, audit, recall and gate on Meko | Run live against a **local Meko server** on 0.17, not since; all 34 recorded rulings replay the same on 0.19                         |
-| The refund incident                       | Run on a **stand-in server, not Meko**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                           |
-| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                       |
-| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                |
-| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                              |
-| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet               |
-| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured** |
-| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                      |
-| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                    |
-| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                         |
-| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                           |
+| Claim                                     | Status                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                                             |
+| The court, audit, recall and gate on Meko | Run live against a **local Meko server** on 0.17, not since; all 34 recorded rulings replay the same on 0.19                                          |
+| The refund incident                       | Run on a **stand-in server, not Meko**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                                            |
+| `prove`: code held to a decision          | Tested on real git repositories made by the tests, and recorded on a **stand-in** (`npm run demo:code`). One figure per decision; no outside user yet |
+| One ruling from many checks at once       | 50 processes on a **stand-in**. It rests on Meko keeping one turn per `seed`; not yet tried under load on Meko itself                                 |
+| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                                        |
+| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                                 |
+| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                                               |
+| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet                                |
+| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured**                  |
+| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                                       |
+| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                                     |
+| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                                          |
+| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                                            |
 
 ## Releases
 
-Current: **v0.21.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.22.0  | 2026-12-27 | `prove`: find the code a changed decision broke, and write the failing test           |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |
 | 0.19.0  | 2026-12-24 | Real pull requests, checked against what maintainers had already said                 |

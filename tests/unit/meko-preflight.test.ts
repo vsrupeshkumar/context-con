@@ -169,9 +169,11 @@ describe('the check before a live Meko run', () => {
     const checks = checkTools(u, await new InMemoryMeko().listTools());
     expect(checks.filter((c) => !c.ok)).toEqual([]);
     expect(checks.some((c) => c.unlisted)).toBe(false);
-    // What a first run costs on Meko's Free plan, as the check and the submission guide say.
-    expect(u.get('conversation_add_message')!.calls).toBe(1 + 3 * NORTHWIND_PLANS.length);
-    expect(u.get('conversation_add_message')!.calls).toBe(43);
+    // What a first run costs on Meko's Free plan, as the check and the submission guide say. Each new ruling takes two turns more: its claim and its outcome.
+    expect(u.get('conversation_add_message')!.calls).toBe(
+      1 + 3 * NORTHWIND_PLANS.length + 2 * u.get('memory_add')!.calls - 2 * NORTHWIND_RECORD.length,
+    );
+    expect(u.get('conversation_add_message')!.calls).toBe(59);
     expect(u.get('context_search')!.calls).toBe(NORTHWIND_PLANS.length);
   });
 

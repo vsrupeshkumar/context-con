@@ -44,6 +44,11 @@ In the refund incident, an agent still asks for approval from $5,000 after the r
 the amount where plan and rule part, lists which earlier plans the change touched and which it left alone, and tests the
 corrected code on its own. (That run used a stand-in server, not Meko.)
 
+It also finds the code the change broke. One comment ties a function to its decision; `contextcourt prove` runs that function on both
+sides of every limit the decision has had. Code that was approved under the old rule comes back as out of date, not merely
+wrong, with the amount that shows it and a failing test that passes once the code is repaired. The three states stay on file in Meko.
+(Recorded on a stand-in server; one function, fictional policy.)
+
 When a decision changes, recall tries every past plan again and lists the ones that no longer hold, including
 plans let through because nobody had decided anything yet, which no search of the traces can find.
 
@@ -121,7 +126,7 @@ npm run meko && npm run meko:science                  # live datapacks
 npm run preview                                       # the UI at http://localhost:4173
 ```
 
-Node 22.12.0 or newer. A run sends 43 conversation turns and 14 context searches of the Free tier's
+Node 22.12.0 or newer. A run sends 59 conversation turns and 14 context searches of the Free tier's
 one-time 1,000 each.
 
 ## Against the judging criteria
@@ -148,6 +153,8 @@ Theme 07's expected outcomes:
   deaths in all. 57 left a check unfinished, and `contextcourt resume` finished 57 of 57 with nothing stored twice
   (`npm run bench:recovery -- --live`). The in-memory run is 62 of 62
   ([RECOVERY_RESULTS.md](../../benchmarks/RECOVERY_RESULTS.md)).
+- _Many processes, one ruling_: 50 separate processes that checked one plan at the same moment left one shared ruling
+  (`npm run demo:code`, on a stand-in server). It rests on Meko keeping one turn per `seed`, not yet tried under load on Meko itself.
 - _A new reader explains a decision in under 2 minutes_: **not measured yet**. The test is ready in
   [READER_TEST.md](READER_TEST.md); it needs people who have not seen the project.
 
