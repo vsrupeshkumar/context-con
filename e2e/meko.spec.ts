@@ -4,8 +4,15 @@
  * verdict with both sides quoted, a receipt and a replay; the maths and
  * physics run shows how a ruling changed across dated eras of the record.
  */
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { enterApp } from './gate';
+
+/** A receipt covers what Meko's search returned, so it is read from the recording, not written here. */
+const recorded = JSON.parse(readFileSync('docs/contextcon/run.json', 'utf8')) as {
+  run: { decisions: Array<{ planId: string; receipt: string }> };
+};
+const receiptOf = (planId: string) => recorded.run.decisions.find((d) => d.planId === planId)!.receipt;
 
 test('the landing hero leads to the Meko Court, with no sign-in', async ({ page }) => {
   await page.goto('/');
@@ -49,10 +56,10 @@ test('Meko Court: summary, docket, a ruling explained, run switch, Planck timeli
   const sides = why.getByRole('region', { name: 'The conflict, both sides' });
   await expect(sides).toContainText('The plan says');
   await expect(sides).toContainText('DEC-109');
-  await expect(why.getByRole('region', { name: 'Receipt' })).toContainText('pc_286334057d26f619');
+  await expect(why.getByRole('region', { name: 'Receipt' })).toContainText(receiptOf('plan_10'));
   await expect(why.getByRole('status')).toContainText('Replayed from its trace');
   await why.getByRole('button', { name: 'Replay it now' }).click();
-  await expect(why.getByRole('status')).toContainText('same receipt pc_286334057d26f619');
+  await expect(why.getByRole('status')).toContainText(`same receipt ${receiptOf('plan_10')}`);
 
   // A stop says what would change it, and the way through was checked on this page.
   await page.getByRole('button', { name: 'Why plan_02: Stop' }).click();

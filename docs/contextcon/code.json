@@ -1,10 +1,12 @@
 {
  "kind": "contextcon-code-run",
  "server": {
-  "kind": "stand-in server (not Meko)"
+  "kind": "local Meko server",
+  "name": "Meko",
+  "version": "1.20261215.0"
  },
  "node": "v22.24.0",
- "ranAt": "2026-12-27T09:59:40.271Z",
+ "ranAt": "2026-12-27T11:09:07.015Z",
  "steps": [
   {
    "title": "The team decides",
@@ -52,7 +54,7 @@
    "title": "Another process reads the history",
    "command": "contextcourt prove . --history",
    "exit": 0,
-   "out": "2026-12-27 09:59  R17      holds    src/refund.ts  cp_e3011b2005fd\n2026-12-27 09:59  R17.v2   outdated src/refund.ts  cp_75fc9b1296de  still follows R17\n2026-12-27 09:59  R17.v2   holds    src/refund.ts  cp_07bce1f20ea0"
+   "out": "2026-12-27 11:08  R17      holds    src/refund.ts  cp_e3011b2005fd\n2026-12-27 11:09  R17.v2   outdated src/refund.ts  cp_75fc9b1296de  still follows R17\n2026-12-27 11:09  R17.v2   holds    src/refund.ts  cp_07bce1f20ea0"
   }
  ],
  "before": {
@@ -291,7 +293,7 @@
   "unshared": 0,
   "cases": 1,
   "problems": [],
-  "tookMs": 3008
+  "tookMs": 5157
  },
  "expected": {
   "total": 16,

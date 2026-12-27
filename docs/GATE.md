@@ -219,6 +219,11 @@ claude mcp add contextcourt -- npm run -s --prefix /path/to/context-con contextc
 | `contextcourt-preview-change`     | Shows which past rulings a new, reworded or withdrawn decision would flip. Reads only. |
 | `contextcourt-why`                | Explains one past ruling in plain words. Reads only.                                   |
 | `contextcourt-audit`              | Rebuilds every past ruling from Meko and tries it again. Reads only.                   |
+| `contextcourt-check-code`         | Runs the code tied to a decision ([2c](#2c-check-the-code-itself)). Files the result.  |
+
+The last one is there only if you start the server with `mcp --code [dir]`, because it runs that repository's code. An agent can then see
+that a decision it depends on has moved, get the failing test, repair the code and check again. Given a new wording it says what that
+would break, and files nothing.
 
 No tool changes a decision. That takes a person at the command line (`contextcourt change`).
 

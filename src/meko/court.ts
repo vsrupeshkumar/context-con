@@ -43,12 +43,15 @@ import { putOnRecord, type Filed, type RecordOnFile } from './clerk';
 import type { Json, MekoTools } from './client';
 import {
   AGENTS,
+  contextHits,
   nonEmpty,
   openConversation,
   openDatapack,
   readTurns,
   saveTurn,
   sha256,
+  type ContextHit,
+  type HitSource,
   type Turn,
 } from './desk';
 import {
@@ -100,7 +103,6 @@ export interface RetrievedDecision {
 }
 
 /** Where a hit came from: one account's memory, or the datapack's knowledge base, where promoted memories live. */
-export type HitSource = 'memory' | 'knowledge_base';
 
 export interface PriorRuling {
   memoryId: string;
@@ -227,56 +229,6 @@ const RULING_TAG = /^\[ruling (pc_[0-9a-f]+) (STOP|REVIEW|CLEAR|UNCHECKED)\]\s*/
 /** A decision becomes evidence exactly as a page or a ticket would. */
 export const decisionEvidence = (d: DecisionOnRecord, tenantId: string): EvidenceRecord =>
   evidenceWithDigest(d, tenantId, sha256(decisionContent(d)));
-
-export interface ContextHit {
-  id: string;
-  text: string;
-  score: number | null;
-  /** The agent that wrote it, when Meko says. */
-  agentId: string | null;
-  source: HitSource;
-}
-
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-
-/**
- * The memories a context_search returned: the memory bucket in Meko's order,
- * then the knowledge base, where a promoted memory lives on as a chunk whose
- * `metadata_filters` name the memory and its writer. An uploaded document's
- * chunk is not a memory and is left out.
- */
-export function contextHits(reply: unknown): ContextHit[] {
-  const results = ((reply ?? {}) as Json).results as Json | null | undefined;
-  const out: ContextHit[] = [];
-  const memory = results?.memory;
-  if (Array.isArray(memory)) {
-    for (const it of memory as Json[]) {
-      const text = nonEmpty(it.memory) ?? nonEmpty(it.text);
-      const id = nonEmpty(it.id);
-      if (text && id)
-        out.push({ id, text, score: num(it.score), agentId: nonEmpty(it.agent_id), source: 'memory' });
-    }
-  }
-  const kb = results?.knowledge_base;
-  if (Array.isArray(kb)) {
-    for (const it of kb as Json[]) {
-      const f =
-        it.metadata_filters && typeof it.metadata_filters === 'object' ? (it.metadata_filters as Json) : null;
-      if (f && f.source !== undefined && f.source !== 'memory') continue;
-      const text = nonEmpty(it.chunk_text) ?? nonEmpty(it.text);
-      const id = nonEmpty(f?.memory_id) ?? nonEmpty(it.id);
-      if (text && id)
-        out.push({
-          id,
-          text,
-          score: num(it.rerank_score) ?? num(it.score),
-          agentId: nonEmpty(f?.agent_id),
-          source: 'knowledge_base',
-        });
-    }
-  }
-  return out;
-}
 
 /**
  * Splits what Meko returned into decisions on record and earlier rulings. Only

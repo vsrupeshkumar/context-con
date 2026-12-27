@@ -2,8 +2,8 @@
 
 One plan, one rule change, and everything that change touched. Open it at `#/app/incident`; no sign-in.
 
-The recorded run used a **stand-in server, not Meko**. The stand-in speaks Meko's HTTP protocol and refuses what Meko
-refuses, but its search is keyword overlap and nothing it holds outlives it. To run it on a real Meko:
+The recorded run used a **local Meko server** (1.20261215.0), with Meko's own search. A local server stores in SQLite; Meko Cloud, on
+YugabyteDB, has not been run yet. With no address given, the same command uses a stand-in, and the page then says so. To run it on Meko:
 
 ```bash
 MEKO_MCP_URL=... MEKO_TOKEN=... npm run demo:judge
@@ -44,7 +44,7 @@ A gate that lists only changed verdicts would miss the third.
 - **No coding agent took part.** The names on the plans are labels on processes this script started.
 - **One ruling from many checks at once rests on Meko's `seed`.** Two checks of one plan at the same moment used to leave two copies
   of the ruling. Now each first saves a claim under the same seed, and the one Meko keeps does the saving. That held for 2 processes
-  here and 50 in `npm run demo:code`, on the stand-in. It has not been tried under load on Meko itself.
+  here and 50 in `npm run demo:code`, on a local Meko server. It has not been tried on Meko Cloud.
 - **The code tests cover one function.** They say nothing about other code.
 - **One expectation was corrected after the first run.** Work under an expired exception was written down as STOP; the gate
   gives it to a person (REVIEW), as it did before this incident existed. The fixture says so under `revised`.

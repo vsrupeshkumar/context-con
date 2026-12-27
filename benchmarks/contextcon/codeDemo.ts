@@ -20,6 +20,7 @@ import { findDatapack, memoriesOn } from '../../src/meko/desk';
 import { auditDocket } from '../../src/meko/docket';
 import { InMemoryMeko } from '../../src/meko/inMemory';
 import { standInServer } from '../../src/meko/standIn';
+import { serverOfRun } from './server';
 
 const REPO = resolve(import.meta.dirname, '../..');
 const CLI = resolve(REPO, 'cli/contextcourt.mjs');
@@ -46,7 +47,12 @@ interface Ran {
 }
 function run(args: string[], input = '', env: Record<string, string> = {}): Promise<Ran> {
   return new Promise((ok) => {
-    const base: Record<string, string | undefined> = { ...process.env, ...server, MEKO_DATAPACK: datapack, ...env };
+    const base: Record<string, string | undefined> = {
+      ...process.env,
+      ...server,
+      MEKO_DATAPACK: datapack,
+      ...env,
+    };
     delete base.NODE_TEST_CONTEXT;
     const p = spawn(process.execPath, args, { cwd: dir, env: base });
     let out = '';
@@ -133,7 +139,7 @@ try {
   const failed = expected.filter((e) => JSON.stringify(e.want) !== JSON.stringify(e.got));
   const out = {
     kind: 'contextcon-code-run',
-    server: { kind: own ? 'stand-in server (not Meko)' : 'server named by MEKO_MCP_URL' },
+    server: serverOfRun(meko.endpoint, (await meko.initialize()).serverInfo),
     node: process.version,
     ranAt: new Date().toISOString(),
     steps,

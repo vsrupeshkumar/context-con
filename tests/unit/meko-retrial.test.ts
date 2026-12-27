@@ -56,7 +56,6 @@ describe('the retrial', () => {
       conversation_id: 'c'.repeat(32),
       datapack_id: id,
       promoted: true,
-      page_size: 100,
     })) as Json;
     const notices = (all.promoted_memories as Json[])
       .map((m) => String(m.data))

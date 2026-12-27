@@ -1,5 +1,11 @@
 /** The refund incident: the page a judge opens first, with no sign-in. */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+/** A receipt covers what Meko's search returned, so it is read from the recording, not written here. */
+const recorded = JSON.parse(readFileSync('docs/contextcon/incident.json', 'utf8')) as {
+  cases: Array<{ ruling: { receipt: string } }>;
+};
 
 const open = async (page: Page, path = '') => {
   await page.goto(`/#/app/incident${path}`);
@@ -11,7 +17,7 @@ const open = async (page: Page, path = '') => {
 test('answers five questions on one laptop screen, and says what recorded it', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
-  await expect(page.getByText(/^Recorded on a stand-in server \(not Meko\)/)).toBeVisible();
+  await expect(page.getByText(/^Recorded on a local Meko server/)).toBeVisible();
   const answers = page.locator('.inc-answers');
   for (const said of [
     'Refunds of at least $5,000',
@@ -34,7 +40,7 @@ test('five closer looks, by keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Yesterday / Today' })).toBeFocused();
   await expect(panel).toContainText('Was this correct then?');
-  await expect(panel).toContainText('pc_f6611deb8bc8bc0c');
+  await expect(panel).toContainText(recorded.cases[0]!.ruling.receipt);
   await expect(panel).toContainText('Would it pass now?');
   await page.keyboard.press('ArrowRight');
   await expect(panel.getByRole('row', { name: /^\$2,500 / })).toContainText('YesFailFailPass');

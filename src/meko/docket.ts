@@ -20,6 +20,7 @@ import {
   SERVICE_CONVERSATION,
   asJson,
   getArtifact,
+  findMemory,
   memoriesOn,
   nonEmpty,
   readTurns,
@@ -187,7 +188,7 @@ export async function auditDocket(meko: MekoTools, datapackId: string): Promise<
     }
     return m;
   };
-  const { texts: promoted, complete } = await memoriesOn(meko, datapackId, true);
+  const shared = await memoriesOn(meko, datapackId, true);
 
   const lost = new Set<string>();
   const unfinished = new Set<string>();
@@ -302,12 +303,24 @@ export async function auditDocket(meko: MekoTools, datapackId: string): Promise<
     }
     const rulingId = nonEmpty(a.ruling_memory_id);
     if (rulingId) {
-      const text = a.promoted ? promoted.get(rulingId) : nonEmpty((await memory(rulingId))?.memory);
-      if (text === undefined || text === null) {
+      const says = `[ruling ${file.receipt} ${file.verdict}] ${file.sentence}`;
+      const text = a.promoted
+        ? (
+            await findMemory(meko, datapackId, {
+              promoted: true,
+              agent: AGENTS.auditor,
+              query: says,
+              is: (m) => m.id === rulingId,
+              listed: shared,
+            })
+          )?.text
+        : nonEmpty((await memory(rulingId))?.memory);
+      if (!text) {
         notes.push('its ruling is not among the memories Meko returned');
-        if (a.promoted && complete)
+        // A list that stops short, and a search that did not find it, do not show that it is gone.
+        if (a.promoted && shared.complete)
           lost.add(`the ruling ${file.receipt} was promoted, but is not in shared knowledge any more`);
-      } else if (text !== `[ruling ${file.receipt} ${file.verdict}] ${file.sentence}`)
+      } else if (text !== says)
         wrong.push('the shared memory of the ruling does not say what the case file says');
     }
     wrong.push(...(await tryAgain(file)).problems);
@@ -333,7 +346,7 @@ export async function auditDocket(meko: MekoTools, datapackId: string): Promise<
   const audited = new Set(
     [...turns.audited, ...turns.judged].map((t) => nonEmpty(t.metadata.ruling_memory_id)),
   );
-  for (const [id, text] of promoted) {
+  for (const [id, text] of shared.texts) {
     const tag = /^\[ruling (pc_[0-9a-f]+)/.exec(text);
     if (tag && !audited.has(id))
       problems.push(`the shared ruling ${tag[1]} has no audit behind it: nobody can say how it was made`);

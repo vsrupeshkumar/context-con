@@ -19,13 +19,13 @@ import {
   asJson,
   firstId,
   getArtifact,
+  findMemory,
   memoriesOn,
   nonEmpty,
   openConversation,
   putArtifact,
   saveTurn,
   strings,
-  writtenBy,
   type Memories,
 } from './desk';
 import { each, readCourtTurns, sameCase } from './docket';
@@ -249,14 +249,22 @@ async function fileRetrial(
     text: JSON.stringify(caseFile, null, 2),
   });
 
+  const find = (promoted: boolean, query: string, start: string) =>
+    findMemory(meko, datapackId, {
+      promoted,
+      agent: AGENTS.auditor,
+      query,
+      is: ({ text }) => text.startsWith(start),
+      listed: promoted ? saved.shared : saved.own,
+    });
   const remember = async (text: string, metadata: Json, share: boolean) => {
     const base = { datapack_id: datapackId, agent_id: AGENTS.auditor, conversation_id: conversation };
     // A notice also names the day, so it is the same notice when its tag is the same.
     const tag = text.startsWith('[ruling ') ? text : text.slice(0, text.indexOf(']') + 1);
-    const shared = writtenBy(saved.shared, AGENTS.auditor, tag);
-    if (shared) return { id: shared, promoted: true };
+    const shared = await find(true, text, tag);
+    if (shared) return { id: shared.id, promoted: true };
     const id =
-      writtenBy(saved.own, AGENTS.auditor, tag) ??
+      (await find(false, text, tag))?.id ??
       firstId(await meko.call('memory_add', { ...base, text, metadata: JSON.stringify(metadata) }));
     if (!id || !share) return { id, promoted: false };
     try {
@@ -288,7 +296,8 @@ async function fileRetrial(
     );
   // Shared knowledge may still say that this ruling no longer stands.
   const gone = `[recall ${flip.receipt} `;
-  if ([saved.shared, saved.own].some((m) => writtenBy(m, AGENTS.auditor, gone)))
+  const words = `${gone}] The ${flip.to} ruling ${flip.receipt} no longer stands`;
+  if ((await find(true, words, gone)) ?? (await find(false, words, gone)))
     await remember(
       `[reinstated ${flip.receipt} v${record.number}] The ${flip.to} ruling ${flip.receipt} stands again since ${now.toISOString().slice(0, 10)}.`,
       { kind: 'reinstated', receipt: flip.receipt, plan_id: flip.planId },

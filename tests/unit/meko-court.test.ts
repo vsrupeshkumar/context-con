@@ -20,7 +20,6 @@ import { InMemoryMeko, overlapScore } from '../../src/meko/inMemory';
 import {
   AGENTS,
   SERVICE_CONVERSATION,
-  contextHits,
   decisionEvidence,
   decisionMemoryText,
   inForce,
@@ -31,6 +30,7 @@ import {
   type CourtOptions,
   type DecisionOnRecord,
 } from '../../src/meko/court';
+import { contextHits } from '../../src/meko/desk';
 import { mekoSaved, renderAuditReport, totals } from '../../src/meko/report';
 import { NORTHWIND_PLANS, NORTHWIND_RECORD } from '../../benchmarks/meko-set';
 

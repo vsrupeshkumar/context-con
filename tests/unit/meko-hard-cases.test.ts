@@ -285,9 +285,8 @@ describe('the audit of a trace someone touched', () => {
   });
 
   it('does not call a shared ruling gone when Meko only returned part of the list', async () => {
-    const a = await judged((r, tool, args) => {
+    const a = await judged((r, tool) => {
       if (tool !== 'memory_get_all') return;
-      if (Number(args.page ?? 1) > 1) throw new MekoError('page is not a parameter', 'bad_request');
       Object.assign(r, { promoted_memories: [], total: 40, total_pages: 2 });
     });
     expect(a.problems).toEqual([]);

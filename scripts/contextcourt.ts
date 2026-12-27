@@ -29,7 +29,7 @@
  *   change  add|amend <id> <text>, change  withdraw <id>    make the change and file the retrials
  *   recall                      try every past plan again on the record as it stands, and file what flipped
  *   hook                        the same hook on ExitPlanMode: checks the plan
- *   mcp                         MCP server on stdio
+ *   mcp [--code [dir]]          MCP server on stdio. --code also lets the agent run the code tied to a decision
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -384,12 +384,15 @@ async function main(): Promise<number> {
       return process.exit(0);
     }
     case 'mcp': {
+      if (args[0] !== undefined && (args[0] !== '--code' || args.length > 2))
+        throw new Error('Use: contextcourt mcp, or contextcourt mcp --code [dir]');
+      const served: GateOptions = args[0] ? { ...o, code: args[1] ?? '.' } : o;
       // One at a time: two checks of one plan must not race to file it.
       for await (const line of createInterface({ input: process.stdin })) {
         if (!line.trim()) continue;
         let r: unknown;
         try {
-          r = await answerMcp(o, JSON.parse(line));
+          r = await answerMcp(served, JSON.parse(line));
         } catch {
           r = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } };
         }
