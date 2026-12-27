@@ -733,22 +733,22 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Status: what is real and what is not yet
 
-| Claim                                     | Status                                                                                                                                                |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                                             |
-| The court, audit, recall and gate on Meko | Run live against a **local Meko server** (1.20261215.0) on 0.23; all 34 recorded rulings replay the same                                          |
-| The refund incident                       | Run on a **local Meko server**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                                            |
+| Claim                                     | Status                                                                                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The plan check engine                     | The production engine. Strong on plainly worded rules, weak on loose wording ([measured](#the-weak-spot))                                                      |
+| The court, audit, recall and gate on Meko | Run live against a **local Meko server** (1.20261215.0) on 0.23; all 34 recorded rulings replay the same                                                       |
+| The refund incident                       | Run on a **local Meko server**, in separate processes ([INCIDENT.md](docs/contextcon/INCIDENT.md))                                                             |
 | `prove`: code held to a decision          | Tested on real git repositories made by the tests, and recorded on a **local Meko server** (`npm run demo:code`). One figure per decision; no outside user yet |
-| One ruling from many checks at once       | 50 processes on a **local Meko server**. It rests on Meko keeping one turn per `seed`; not yet tried on Meko Cloud                                 |
-| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                                        |
-| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                                 |
-| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                                               |
-| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet                                |
-| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured**                  |
-| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                                       |
-| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                                     |
-| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                                          |
-| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                                            |
+| One ruling from many checks at once       | 50 processes on a **local Meko server**. It rests on Meko keeping one turn per `seed`; not yet tried on Meko Cloud                                             |
+| Meko Cloud                                | **Not run yet**: it needs an account key. `npm run meko:check` compares every call with the live schemas first                                                 |
+| The Claude Code hook                      | Run as Claude Code runs it, on events we wrote (`npm run trial:agent`); not yet inside a live session                                                          |
+| Whether it makes coding agents better     | **Not measured.** The projects in the pull request study ran without it                                                                                        |
+| `scan` and `guard`                        | Tested on real git repositories made by the tests, and on Aspire's history rebuilt from a dataset; no outside user yet                                         |
+| The hook on edits and commands            | Run as a process on the events Claude Code documents; not yet inside a live session. How often its stops are right: **not measured**                           |
+| What the reader takes for a rule          | 192 of 200 right on unseen files, **judged by the AI that wrote it** ([method](benchmarks/rulefiles/README.md))                                                |
+| The pull request check                    | Measured on real pull requests after the fact; run through Meko's protocol on a **stand-in** only                                                              |
+| The two-minute reader test                | **Nobody has taken it yet.** It is ready in [READER_TEST.md](docs/contextcon/READER_TEST.md)                                                                   |
+| The plans, decisions and labels           | Fictional and written by us, except the pull request study                                                                                                     |
 
 ## Releases
 
