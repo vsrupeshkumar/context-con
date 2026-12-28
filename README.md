@@ -106,6 +106,7 @@ Entered in **ContextCon 2026–27** (Meko + YugabyteDB), theme 07 _Show Your Wor
 6. [Put it in front of a coding agent](#put-it-in-front-of-a-coding-agent)
 7. [Why was it ruled that way?](#why-was-it-ruled-that-way)
 8. [When a decision changes: recall](#when-a-decision-changes-recall)
+   - [Live policy review](#live-policy-review)
 9. [When a check dies: resume](#when-a-check-dies-resume)
 10. [Answers that changed over time](#answers-that-changed-over-time)
 11. [Architecture](#architecture)
@@ -380,6 +381,63 @@ re-run of the court for every decision on the record, removed and added.
 
 Recall is about plans. For the code those plans became, run `contextcourt prove`: it tells code that was never right from code that was
 right until the decision changed, and `prove --if "R17=new words"` says what a change would break before anyone makes it.
+
+### Live policy review
+
+Suppose a service plans to process a $3,000 refund without a second approval. The threshold is $5,000, so the
+check returns **CLEAR**. A maintainer signs and records a new $2,500 threshold. When it takes effect, the backend
+rechecks the refund and returns **STOP**. A payout that depends on the refund goes on hold. An unrelated
+upload keeps its ruling.
+
+**A case can be clear on its own and still be held.** Read `item.verdict` for the case's own checks,
+`item.state` for whether its prerequisites are satisfied, and `item.blockedBy` for the cases holding it up.
+When the refund passes again, the backend updates the payout without rerunning its unrelated checks.
+
+The [live backend](backend/live/README.md) starts empty. A trusted host submits cases and keeps signed
+policies in a private SQLite journal. One case can check amounts in USD cents, file sizes in bytes, time
+limits in milliseconds and API versions. Each tenant and datapack has its own case history.
+
+| What changes | What the backend does |
+| --- | --- |
+| A rule starts, expires or loses a trusted signer | Watch mode rechecks affected cases, even when no new case arrives. Revoking a signer cannot silently restore an older CLEAR. |
+| A maintainer supplies a missing fact | `court:review` verifies the signed answer and resumes the matching checkpoint. If another fact is missing, it saves a new checkpoint for the next answer. |
+| A maintainer submits the same exception twice | The preview shows no change and the journal keeps one copy. |
+| An API contract moves to a new version | The code proof tests the signed target, including when a client's temporary exception ends during the contract. |
+| Two workers edit the same case | The stale version fails. One stale edit or dependency cycle rolls back the entire batch. |
+| A worker restarts | It can read `changes` from its last saved event sequence. `verify` compares stored results with a fresh replay, and `rebuild` repairs cached results and links. |
+
+#### Run the backend
+
+Use Node 24 and run `npm ci` in the checkout. Run `npm run court:test` to exercise the backend without
+a Meko account. For your own cases, follow the [private host setup](docs/contextcon/REPRODUCE.md#host-setup-and-migration)
+and replace the paths below. Use `court:review` to preview and append signed policy changes.
+
+```bash
+npm run -s court:live -- /private/host.json /private/job.json
+npm run -s court:live -- /private/host.json --watch
+```
+
+The first command handles one request. The second reads one JSON request per line and watches for changes
+while input stays open. From another terminal, check the initialized journal without changing any decisions.
+
+```bash
+npm run -s court:ready -- /private/host.json
+```
+
+The check looks for stale decisions, broken dependencies and gaps in the change history. Add
+[`--meko`](backend/live/README.md#optional-meko-check) to check the receipt tools and confirm the datapack ID.
+Neither check publishes a receipt.
+
+#### Share a receipt with Meko
+
+A trusted host can call [`deliverReview`](backend/live/README.md#deliver-an-approved-receipt) for a current
+CLEAR or STOP after its prerequisites pass. The host checks permission before sending. The receipt carries
+a digest and the verdict. Case IDs, facts and policy quotes stay local.
+
+In the [HTTP stand-in test](backend/live/receipt-check.mjs), the server stored a receipt and dropped the reply.
+After reopening the journal, a fresh client found the receipt. **The stand-in recorded one turn for that receipt.**
+If the host cannot confirm the outcome of a write, it holds the job for review. This recovery path still needs
+verification on live Meko.
 
 ## When a check dies: resume
 
@@ -724,6 +782,7 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 | `src/scan/`        | `scan` and `guard`: a repository's own rules, held against its own history |
 | `src/code/`        | `prove`: runs code on both sides of a decision's limit                     |
 | `src/meko/`        | The court on Meko: clerk, judge, auditor, gate, audit, resume, why, recall |
+| `backend/live/`    | Live policy review, dependency tracking, readiness checks and Meko receipts |
 | `src/frontend/`    | The pages, running the same engine in the browser                          |
 | `src/security/`    | Injection screening and personal-data redaction                            |
 | `scripts/`         | The commands; `scripts/readme-shots.mjs` retakes the pictures here         |
