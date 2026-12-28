@@ -47,15 +47,16 @@ digits, underscores, dots, colons or hyphens. Request fields are strict.
 | list | Optional after (last ID) and limit (1–500). Continue from next until null. |
 | sync | Refresh from signed events and current time, including scheduled activation, expiry and grant changes. All reads and writes also refresh. |
 | changes | after (last consumed integer sequence, beginning at 0) and optional limit (1–500). Read events and continue from next up to cursor. |
-| verify | Compare incremental outcomes with a separate full replay of stored inputs, bypassing cached heads and reverse links. Inspect mismatches. |
-| rebuild | Restore links and recompute from persisted specifications, then verify. This does not change signed rules or case versions. |
+| verify | Check stored links against the submitted checks and dependencies. Compare cached outcomes with an independent replay. Inspect mismatches for affected IDs. |
+| rebuild | Restore links and cached results from persisted specifications, then verify. This does not change signed rules or case versions. |
 
 Checks contain rule, unit, input, facts and an optional boolean proposal. Each case
 needs 1–64 checks. The proposal is the actual boolean being evaluated against the rule.
 Supply nonnegative safe integers for USD-cent, byte and ms, or a version string for api.
 Use facts.env and facts.currency for production USD amounts, facts.env for size and time,
 facts.merchant when applicable, and facts.visibility and facts.client for API checks.
-The existing policy evaluator determines supported versions and facts. Omitting a proposal,
+API checks recognize v1, v2 and the exact target named by the signed policy.
+Other version names remain unchecked. Omitting a proposal,
 an applicable fact or a trusted rule cannot produce a CLEAR. Unknown units are refused.
 No case can override the workspace, clock, signing keys or rule definitions.
 
@@ -75,7 +76,8 @@ their own verdict and update dependency receipts. A reason change may replace a
 receipt with the same verdict. No-op reads leave case versions and receipts unchanged.
 
 Watch mode emits a ready message with the current cursor, then sends event messages
-at one-second polling intervals while stdin remains open. A concurrent reader can also
+at one-second polling intervals while stdin remains open. At EOF it drains all remaining
+pages through the cursor observed on the final poll. A concurrent reader can also
 trigger a refresh. Save the last processed event.seq and use changes after disconnects.
 Use next for page continuation, not the high-water cursor. Notifications describe
 observed state transitions, not every intermediate policy revision between polls.

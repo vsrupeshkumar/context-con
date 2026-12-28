@@ -63,18 +63,36 @@ function connect(db, space) {
   const latest = db.prepare('SELECT coalesce(max(seq),0) AS n FROM live_changes WHERE space=?');
   const find = db.prepare('SELECT version,spec,result FROM live_cases WHERE space=? AND id=?');
   return {
-    get(id) {
+    get(id, recovering = false) {
       const row = find.get(space, id);
-      return {
-        version: row?.version ?? 0, spec: JSON.parse(row?.spec ?? 'null'),
-        item: JSON.parse(row?.result ?? 'null'),
-      };
+      let item = null;
+      try {
+        item = JSON.parse(row?.result ?? 'null');
+      } catch (error) {
+        // Only diagnostic replay and repair can discard an unreadable cache.
+        if (!recovering) throw error;
+      }
+      return { version: row?.version ?? 0, spec: JSON.parse(row?.spec ?? 'null'), item };
     },
     cursor: () => latest.get(space).n,
     record: write('INSERT INTO live_changes VALUES(?,?,?,?)'),
     changes: select('SELECT seq,at,body FROM live_changes WHERE space=? AND seq>? ORDER BY seq LIMIT ?'),
     page: select('SELECT id,result FROM live_cases WHERE space=? AND spec IS NOT NULL AND id>? ORDER BY id LIMIT ?'),
     all: select('SELECT id FROM live_cases WHERE space=? AND spec IS NOT NULL ORDER BY id'),
+    // Check both directions against the submitted specifications. A missing
+    // reverse link is invisible to a verdict-only comparison until a later edit.
+    defects: select(`WITH
+      specs AS (SELECT id,spec FROM live_cases WHERE space=?1 AND spec IS NOT NULL),
+      expected(kind,source,target) AS (
+        SELECT 'rule',json_extract(c.value,'$.rule'),s.id FROM specs s,json_each(s.spec,'$.checks') c
+        UNION SELECT 'case',n.value,s.id FROM specs s,json_each(s.spec,'$.needs') n
+      ),
+      actual AS (SELECT kind,source,target FROM live_links WHERE space=?1),
+      missing AS (SELECT * FROM expected EXCEPT SELECT * FROM actual),
+      extra AS (SELECT * FROM actual EXCEPT SELECT * FROM expected)
+      SELECT target AS id FROM missing UNION SELECT target AS id FROM extra
+      UNION SELECT id FROM live_cases WHERE space=?1 AND spec IS NOT NULL
+        AND (result IS NULL OR NOT json_valid(result)) ORDER BY id`),
     heads: select('SELECT rule,digest FROM live_heads WHERE space=?'),
     rules: select("SELECT DISTINCT source FROM live_links WHERE space=? AND kind='rule' ORDER BY source"),
     targets: select('SELECT target FROM live_links WHERE space=? AND kind=? AND source=? ORDER BY target'),
@@ -182,11 +200,19 @@ export class LiveReview {
       const at = new Date(now).toISOString();
       const store = this.store;
       const direct = new Set();
+      if (job.op === 'verify') {
+        const broken = store.defects();
+        // Avoid refreshing through an incomplete graph or damaged cache.
+        if (broken.length) return {
+          at, cursor: store.cursor(), nextBoundary: null, evaluated: [], propagated: [], changes: [],
+          ...this.full(now, at, broken),
+        };
+      }
       if (job.op === 'rebuild') {
         store.resetLinks();
         this.rules.cache.clear();
         for (const { id } of store.all()) {
-          indexCase(store, id, store.get(id).spec);
+          indexCase(store, id, store.get(id, true).spec);
           direct.add(id);
         }
       }
@@ -215,7 +241,7 @@ export class LiveReview {
       const evaluated = [], propagated = [], changes = [];
       let cursor = store.cursor();
       for (const id of ordered(store, direct)) {
-        const record = store.get(id);
+        const record = store.get(id, job.op === 'rebuild');
         const before = record.item;
         let item = null;
         if (record.spec) {
@@ -225,8 +251,11 @@ export class LiveReview {
           (recompute ? evaluated : propagated).push(id);
           item = compose(id, this.space, record, local, (dep) => store.get(dep).item);
         }
-        if (before?.receipt !== item?.receipt) {
-          store.save(id, item && JSON.stringify(item));
+        const changed = before?.receipt !== item?.receipt;
+        // Rebuild must replace the entire cached body even if the stored
+        // receipt is intact. Only a receipt change advances the event cursor.
+        if (changed || job.op === 'rebuild') store.save(id, item && JSON.stringify(item));
+        if (changed) {
           const change = {
             id, version: record.version, kind: effect(before, item),
             before: before?.receipt ?? null, after: item?.receipt ?? null,
@@ -253,17 +282,18 @@ export class LiveReview {
         response.events = rows.map(({ seq, at, body }) => ({ seq, at, ...JSON.parse(body) }));
         response.next = rows.at(-1)?.seq ?? job.after;
       }
-      if (job.op === 'verify' || job.op === 'rebuild') Object.assign(response, this.full(now, at));
+      if (job.op === 'verify' || job.op === 'rebuild')
+        Object.assign(response, this.full(now, at, job.op === 'rebuild' ? store.defects() : []));
       return response;
     });
   }
 
   // Full replay reads the stored specifications, ignoring both the reverse
   // index and all cached decisions, to detect missing invalidation edges.
-  full(now, at) {
-    const records = new Map(this.store.all().map(({ id }) => [id, this.store.get(id)]));
+  full(now, at, broken = []) {
+    const records = new Map(this.store.all().map(({ id }) => [id, this.store.get(id, true)]));
     const active = new Map(), results = new Map(), children = new Map(), pending = new Map();
-    const queue = [], mismatches = [];
+    const queue = [], mismatches = new Set(broken.map((r) => r.id));
     for (const [id, { spec }] of records) {
       for (const { rule } of spec.checks)
         if (!active.has(rule)) active.set(rule, this.rules.resolve(rule, now, true));
@@ -280,13 +310,13 @@ export class LiveReview {
       const local = assess(record.spec.checks, active, at);
       const result = compose(id, this.space, record, local, (dep) => results.get(dep));
       results.set(id, result);
-      if (hash(result) !== hash(record.item)) mismatches.push(id);
+      if (hash(result) !== hash(record.item)) mismatches.add(id);
       for (const child of children.get(id) ?? []) {
         pending.set(child, pending.get(child) - 1);
         if (!pending.get(child)) queue.push(child);
       }
     }
     if (results.size !== records.size) throw Error('Dependency cycle');
-    return { compared: results.size, mismatches };
+    return { compared: results.size, mismatches: [...mismatches].sort() };
   }
 }

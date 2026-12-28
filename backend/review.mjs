@@ -28,6 +28,8 @@ try {
         return { inserted: j.append(request.signed, request.generation) };
       case 'plan': {
         const active = current(j.history(), request.query, keys, h.scope);
+        if (active.invalid.length)
+          return { verdict: 'UNCHECKED', reason: 'Journal authority could not be verified' };
         if (active.grants.length)
           return { verdict: 'UNCHECKED', reason: 'Evaluate merchant exception with a scoped query' };
         return interpret(request.text, active.candidates);

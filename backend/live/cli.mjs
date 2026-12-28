@@ -51,17 +51,34 @@ function run(line) {
 }
 
 // Changes are durable, so another worker refreshing a case cannot consume our notification.
-function poll() {
+function poll(until = Infinity) {
   if (paused) return;
   try {
-    const result = session().run({ op: 'changes', after: last });
+    const result = session().run({ op: 'changes', after: last, limit: Math.min(500, until - last) });
+    if (last < result.cursor && !result.events.length) throw Error('Missing change history');
     for (const event of result.events) {
       write({ event });
       last = event.seq;
       if (paused) break;
     }
+    return result.cursor;
   } catch {
     write({ ok: false, error: 'Watch unavailable. Check the host and journal.' });
+  }
+}
+
+// Bound the final drain to one snapshot, even when other workers keep writing.
+async function finishWatch() {
+  clearInterval(timer);
+  if (paused) await once(process.stdout, 'drain');
+  const through = poll();
+  if (through === undefined) process.exitCode = 1;
+  while (last < through) {
+    if (paused) await once(process.stdout, 'drain');
+    if (poll(through) === undefined) {
+      process.exitCode = 1;
+      break;
+    }
   }
 }
 
@@ -95,7 +112,7 @@ try {
   }
   if (jobFile && !watch) run(readFileSync(jobFile, 'utf8'));
   else await stream();
-  if (watch) poll();
+  if (watch) await finishWatch();
 } catch {
   process.stderr.write('Cannot open the host, journal or request stream.\n');
   process.exitCode = 1;

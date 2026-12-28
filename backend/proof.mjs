@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { evaluate, policy, hash } from './policy.mjs';
+import { apiVersions, evaluate, policy, hash } from './policy.mjs';
 export const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
 export function snapshot(root) {
   if (git(root, 'status', '--porcelain', '--untracked-files=all')) throw Error('Dirty repository');
@@ -18,17 +18,23 @@ export function snapshot(root) {
   }
   return { commit, files };
 }
+function apiCases(p) {
+  const versions = apiVersions(p);
+  const normal = p.client === 'normal' ? 'other' : 'normal';
+  const cases = versions.map((value) => [value, normal, p.from]);
+  // Exercise the exceptional client only when the exception has ended and
+  // the contract is still in force. Preserve the order of recorded probes.
+  const boundary = Date.parse(p.expiry) < Date.parse(p.from) ? p.from : p.expiry;
+  if (!p.until || Date.parse(boundary) < Date.parse(p.until))
+    for (const value of versions.reverse()) cases.push([value, p.client, boundary]);
+  return cases.map(([value, client, event]) => ({ value, facts: { client, visibility: 'public' }, event }));
+}
 export function probes(input) {
   const p = policy.parse(input);
   const facts = { env: 'production', currency: 'USD' };
   const cases =
     p.unit === 'api'
-      ? [
-          ['v2', 'normal', p.from],
-          ['v1', 'normal', p.from],
-          ['v1', p.client, p.expiry],
-          ['v2', p.client, p.expiry],
-        ].map(([value, client, event]) => ({ value, facts: { client, visibility: 'public' }, event }))
+      ? apiCases(p)
       : [
           ...new Set([
             0,

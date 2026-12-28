@@ -4,7 +4,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Journal } from './journal.mjs';
 import { attest, key, cents, closure, evaluate, decide } from './policy.mjs';
-import { audit, execute } from './proof.mjs';
+import { audit, execute, probes } from './proof.mjs';
 import { packs, after } from './fixtures.mjs';
 const [old, p] = packs()[0];
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -40,6 +40,39 @@ test('policy read tolerates out of order delivery, retains historical cutoffs', 
   assert.equal(decide([b, { ...a, seen: '2026-12-14T00:00:00Z' }], query, j.keys, p).verdict, 'STOP');
   j.close();
 });
+test('preview and append treat the same signed grant as a no-op', (t) => {
+  const j = start();
+  t.after(() => j.close());
+  j.append(attest('policy', p, privateKey), 0);
+  const grant = attest('grant', {
+    tenant: p.tenant, rule: p.rule, datapack: p.datapack, actor: p.actor, revision: p.revision,
+    merchant: 'east', expected: false, reason: 'pilot', from: p.from, until: '2099-01-01T00:00:00Z',
+  }, privateKey);
+  const q = { ...query, facts: { ...query.facts, merchant: 'east' } };
+  assert(j.append(grant, 1));
+  const { generation, changes: [change] } = j.preview(grant, [q]);
+  assert.deepEqual(change.after, change.before);
+  assert.equal(j.append(grant, generation), false);
+  assert.equal(j.query(q).binding, change.after.binding);
+});
+test('API proof exercises the signed target and only applicable exception boundaries', () => {
+  const api = { ...packs()[3][0], target: 'v3' };
+  const facts = { visibility: 'public', client: 'other' };
+  assert.equal(evaluate(api, facts, api.from, 'v3').expected, true);
+  assert.equal(evaluate(api, facts, api.from, 'v4').reason, 'unknown version');
+  assert.equal(probes(api).filter((r) => r.want === true && r.value === api.target).length, 2);
+  const check = (source) => execute({ files: { 'rule.mjs': source } }, api, { trusted: true });
+  assert.equal(check('export const check=()=>false').status, 'fail');
+  assert.equal(check("export const check=x=>x==='v3'").status, 'pass');
+  for (const policy of [
+    { ...api, client: 'normal', until: api.expiry },
+    { ...api, expiry: '2020-01-01T00:00:00Z' },
+  ]) {
+    const rows = probes(policy);
+    assert(rows.some((r) => r.want === true));
+    assert(rows.every((r) => typeof r.want === 'boolean'));
+  }
+});
 test('stale policy and invalid signatures cannot authorize work', async () => {
   const j = start();
   const a = attest('policy', old, privateKey),
@@ -57,6 +90,66 @@ test('stale policy and invalid signatures cannot authorize work', async () => {
   assert.equal(j.query(query).verdict, 'UNCHECKED');
   assert.throws(() => j.append(b, 2), /Untrusted/);
   j.close();
+});
+test('revoking only the author of a replacement cannot restore an earlier CLEAR', (t) => {
+  const j = start();
+  t.after(() => j.close());
+  const other = generateKeyPairSync('ed25519');
+  j.keys.set('other', { role: 'maintainer', publicKey: other.publicKey, scopes: [key(p)] });
+  j.append(attest('policy', old, privateKey), 0);
+  const initial = j.query(query);
+  assert.equal(initial.verdict, 'CLEAR');
+  j.append(attest('policy', { ...p, actor: 'other' }, other.privateKey), 1);
+  assert.equal(j.query(query).verdict, 'STOP');
+  j.keys.delete('other');
+  const revoked = j.query(query);
+  assert.equal(revoked.invalid.length, 1);
+  assert.equal(revoked.verdict, 'UNCHECKED');
+  assert.equal(revoked.expected, undefined);
+  assert.notEqual(revoked.binding, initial.binding);
+  assert.equal(revoked.reused, false);
+  assert.equal(j.query(query).reused, true);
+});
+test('each missing fact can be answered from the previous resume result exactly once', (t) => {
+  const j = start();
+  t.after(() => j.close());
+  j.append(attest('policy', p, privateKey), 0);
+  const q = { ...query, facts: {} };
+  const answer = (r, value) => attest('answer', {
+    tenant: p.tenant, rule: p.rule, datapack: p.datapack, actor: p.actor,
+    checkpoint: r.binding, field: r.missing, value,
+  }, privateKey);
+  const first = j.query(q);
+  assert.equal(first.missing, 'env');
+  const next = j.resume(q, answer(first, 'production')).result;
+  assert.equal(next.missing, 'currency');
+  const updated = { ...q, facts: { env: 'production' } };
+  const usd = answer(next, 'USD');
+  const completed = j.resume(updated, usd);
+  assert.equal(completed.result.verdict, 'STOP');
+  assert.equal(completed.reused, false);
+  assert.equal(j.resume(updated, usd).reused, true);
+  assert.throws(() => j.resume(updated, answer(next, 'EUR')), /conflicting/);
+});
+test('failed lookups and permission changes before sending leave a job retryable', async (t) => {
+  const j = start();
+  t.after(() => j.close());
+  assert(j.finish('retry', j.claim('retry', {}, 0), 'STOP'));
+  const rows = [];
+  const remote = { lookup: async () => rows, send: async (r) => rows.push(r) };
+  await assert.rejects(() => j.deliver('retry', {
+    lookup: async () => { throw Error('offline'); },
+  }, () => true), /offline/);
+  assert.equal(j.job('retry').state, 'pending');
+  let checks = 0;
+  assert.equal(await j.deliver('retry', remote, () => ++checks === 1), 'hold');
+  assert.equal(j.job('retry').state, 'pending');
+  assert.equal(await j.deliver('retry', remote, () => ({ approved: false })), 'hold');
+  assert.equal(rows.length, 0);
+  const results = await Promise.all([1, 2].map(() => j.deliver('retry', remote, () => true)));
+  assert(results.includes('verified'));
+  assert.equal(rows.length, 1);
+  assert.equal(j.job('retry').state, 'verified');
 });
 test('ambiguous delivery never resends, changed intent and duplicate receipts fail closed', async () => {
   const j = start();

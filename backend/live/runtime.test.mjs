@@ -219,6 +219,86 @@ test('multi-parent propagation is deterministic and verification detects a broke
   assert.equal(live.run(read('d')).item.state, 'satisfied');
 });
 
+test('verification catches missing or extraneous links before the next rule changes', (t) => {
+  const { open, append } = setup(t);
+  append(base);
+  const live = open();
+  live.run({ op: 'batch', edits: [put('a', 1), put('b', 2, ['a']), put('c', 3)] });
+  const before = live.run({ op: 'sync' }).cursor;
+  live.journal.db.exec("DELETE FROM live_links WHERE target='b' AND kind='case'");
+  live.journal.db.exec("DELETE FROM live_links WHERE target='a' AND kind='rule'");
+  live.journal.db.exec("UPDATE live_links SET source='other' WHERE target='c' AND kind='rule'");
+  assert.deepEqual(live.run({ op: 'verify' }).mismatches, ['a', 'b', 'c']);
+  const rebuilt = live.run({ op: 'rebuild' });
+  assert.deepEqual(rebuilt.mismatches, []);
+  assert.equal(rebuilt.cursor, before);
+  assert.equal(live.run(read('b')).item.state, 'satisfied');
+});
+
+test('rebuild repairs damaged cached results without changing submitted versions', (t) => {
+  const { open, append } = setup(t);
+  append(base);
+  const live = open();
+  const original = live.run(put('root', 800));
+  const child = live.run(put('child', 20, ['root']));
+  const db = live.journal.db;
+  db.exec("UPDATE live_cases SET result=json_set(result,'$.state','satisfied') WHERE id='root'");
+  assert.deepEqual(live.run({ op: 'verify' }).mismatches, ['root']);
+  const repaired = live.run({ op: 'rebuild' });
+  assert.deepEqual(repaired.mismatches, []);
+  assert.equal(repaired.cursor, child.cursor);
+  assert.deepEqual(live.run(read('root')).item, original.item);
+  db.exec("UPDATE live_cases SET result='{' WHERE id='child'");
+  assert.deepEqual(live.run({ op: 'verify' }).mismatches, ['child']);
+  assert.deepEqual(live.run({ op: 'rebuild' }).mismatches, []);
+  assert.deepEqual(live.run(read('child')).item, child.item);
+});
+
+test('watch drains all pages at EOF including the last unterminated batch', (t) => {
+  const { host, dir } = setup(t);
+  const config = join(dir, 'host.json');
+  writeFileSync(config, JSON.stringify(host));
+  const input = [0, 1, 2].map((batch) => JSON.stringify({
+    op: 'batch', edits: Array.from({ length: 204 }, (_, i) => put('job-' + batch + '-' + i, i)),
+  })).join('\n');
+  const result = spawnSync(process.execPath,
+    [...process.execArgv, 'backend/live/cli.mjs', config, '--watch'],
+    { input, encoding: 'utf8', timeout: 15000, maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(result.status, 0, result.stderr);
+  const lines = result.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  assert.equal(lines[0].cursor, 0);
+  assert.equal(lines.filter((r) => r.ok).at(-1).cursor, 612);
+  const seq = lines.filter((r) => r.event).map((r) => r.event.seq);
+  assert.equal(seq.length, 612);
+  assert.deepEqual(seq, Array.from({ length: 612 }, (_, i) => i + 1));
+});
+
+test('a revoked grant cannot silently authorize the legacy plan or live review', (t) => {
+  const { open, append, host, dir } = setup(t);
+  append(base);
+  const other = generateKeyPairSync('ed25519');
+  const keys = new Map([['finance', { role: 'maintainer', scopes: [key(scope)], publicKey: other.publicKey }]]);
+  const writer = new Journal(host.database, scope, keys);
+  try {
+    writer.append(attest('grant', {
+      ...scope, actor: 'finance', revision: base.revision, merchant: 'vendor', expected: false,
+      from: base.from, until: '2101-01-01T00:00:00Z', reason: 'exception',
+    }, other.privateKey), writer.generation());
+  } finally {
+    writer.close();
+  }
+  assert.equal(open().run(put('vendor', 2)).item.verdict, 'UNCHECKED');
+  const config = join(dir, 'host.json'), job = join(dir, 'job.json');
+  writeFileSync(config, JSON.stringify(host));
+  writeFileSync(job, JSON.stringify({
+    op: 'plan', query: { known: future, event: future }, text: 'Production refund evidence upload cap 700 bytes',
+  }));
+  const result = spawnSync(process.execPath, [...process.execArgv, 'backend/review.mjs', config, job],
+    { encoding: 'utf8', timeout: 10000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).verdict, 'UNCHECKED');
+});
+
 test('persists across CLI sessions, rejects bad input without stopping the stream', (t) => {
   const { host, dir } = setup(t);
   const hostFile = join(dir, 'host.json');

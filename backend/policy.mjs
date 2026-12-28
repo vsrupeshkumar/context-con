@@ -54,6 +54,8 @@ const answer = z.strictObject({
 });
 const schemas = { policy, grant, answer };
 export const key = (p) => JSON.stringify([p.tenant, p.datapack, p.rule]);
+// Retain the original comparison set and include the actual contract target.
+export const apiVersions = (p) => [...new Set(['v2', 'v1', p.target])];
 export function cents(text) {
   if (!/^(0|[1-9]\d*)(?:\.\d{1,2})?$/.test(text)) throw Error('Expected decimal dollars');
   const [w, f = ''] = text.split('.'),
@@ -88,7 +90,7 @@ export function current(records, query, keys, scope) {
     at = Date.parse(iso.parse(query.event));
   const observed = records.filter((r) => Date.parse(iso.parse(r.seen)) <= known);
   const rules = [],
-    grants = [],
+    grants = new Map(),
     invalid = [];
   for (const { signed } of observed) {
     let body;
@@ -100,7 +102,7 @@ export function current(records, query, keys, scope) {
     }
     if (signed.type === 'policy') rules.push(body);
     if (signed.type === 'grant' && Date.parse(body.from) <= at && at < Date.parse(body.until))
-      grants.push(body);
+      grants.set(hash(body), body);
   }
   const active = rules.filter((p) => Date.parse(p.from) <= at);
   const superseded = new Set(active.map((p) => p.previous));
@@ -111,7 +113,7 @@ export function current(records, query, keys, scope) {
         .map((p) => [hash(p), p]),
     ).values(),
   ];
-  return { candidates, grants, invalid };
+  return { candidates, grants: [...grants.values()], invalid };
 }
 export function evaluate(input, facts, event, value, grants = []) {
   const p = policy.parse(input),
@@ -122,7 +124,7 @@ export function evaluate(input, facts, event, value, grants = []) {
     if (facts.visibility !== 'public') return { reason: 'outside' };
     if (!facts.client) return { missing: 'client' };
     if (facts.client === p.client && at < Date.parse(p.expiry)) return { reason: 'exception' };
-    if (!['v1', 'v2'].includes(value)) return { reason: 'unknown version' };
+    if (!apiVersions(p).includes(value)) return { reason: 'unknown version' };
     return { expected: value === p.target };
   }
   if (!facts.env) return { missing: 'env' };
@@ -157,8 +159,20 @@ export function decide(records, q, keys, scope) {
     source: p.source,
     digest: hash(p),
   }));
-  const binding = hash([key(scope), q, sources, grants.map(hash).sort()]);
-  const check = candidates.length === 1 ? evaluate(candidates[0], q.facts, q.event, q.input, grants) : {};
+  const evidence = [key(scope), q, sources, grants.map(hash).sort()];
+  if (candidates.length === 1 && candidates[0].unit === 'api') {
+    const versions = apiVersions(candidates[0]);
+    if (versions.length > 2) evidence.push({ versions });
+  }
+  // Preserve established checkpoints for verified histories. Never bind a
+  // partly unverifiable journal to a previously valid, older decision.
+  if (invalid.length) evidence.push([...invalid].sort());
+  const binding = hash(evidence);
+  const check = invalid.length
+    ? { reason: 'Journal authority could not be verified' }
+    : candidates.length === 1
+      ? evaluate(candidates[0], q.facts, q.event, q.input, grants)
+      : {};
   const verdict =
     candidates.length > 1 || check.conflict
       ? 'REVIEW'

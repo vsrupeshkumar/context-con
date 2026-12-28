@@ -2,7 +2,7 @@
 // The host owns both the scope and public keys. No request may supply either.
 import { createPublicKey } from 'node:crypto';
 import { z } from 'zod';
-import { current, evaluate, hash, key, plan } from '../policy.mjs';
+import { apiVersions, current, evaluate, hash, key, plan } from '../policy.mjs';
 
 export const name = z.string().regex(/^[\w.:-]{1,100}$/);
 const scope = z.object({ tenant: name, datapack: name, rule: name });
@@ -65,7 +65,13 @@ export class ActiveRules {
       }
     }
     // Expiring an API exception changes applicability even with identical policy bytes.
-    const validity = candidates.map((p) => p.unit === 'api' && now < Date.parse(p.expiry));
+    const validity = candidates.map((p) => {
+      if (p.unit !== 'api') return false;
+      const exempt = now < Date.parse(p.expiry);
+      const versions = apiVersions(p);
+      // Invalidate older cached abstentions for newly supported targets only.
+      return versions.length > 2 ? { exempt, versions } : exempt;
+    });
     const resolved = {
       digest: hash([id, candidates, grants, validity, invalid]),
       generation, from: now, until, candidates, grants,

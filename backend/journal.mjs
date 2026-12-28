@@ -70,13 +70,15 @@ export class Journal {
       return true;
     });
   }
+  #checkpoint(result) {
+    return this.db
+      .prepare('insert or ignore into checks values(?,?,?,NULL)')
+      .run(this.id, result.binding, JSON.stringify(result)).changes === 1;
+  }
   query(q) {
     return this.tx(() => {
       const result = decide(this.history(), q, this.keys, this.scope);
-      const r = this.db
-        .prepare('insert or ignore into checks values(?,?,?,NULL)')
-        .run(this.id, result.binding, JSON.stringify(result));
-      return { ...result, reused: !r.changes };
+      return { ...result, reused: !this.#checkpoint(result) };
     });
   }
   resume(q, signed) {
@@ -94,11 +96,11 @@ export class Journal {
       this.db
         .prepare('update checks set answer=? where scope=? and binding=?')
         .run(JSON.stringify(a), this.id, prior.binding);
-      return {
-        prior: prior.binding,
-        reused: !!x.answer,
-        result: decide(past, { ...q, facts: { ...q.facts, [a.field]: a.value } }, this.keys, this.scope),
-      };
+      const updated = { ...q, facts: { ...q.facts, [a.field]: a.value } };
+      const result = decide(past, updated, this.keys, this.scope);
+      // A second missing fact needs its own checkpoint in the same transaction.
+      if (result.missing) this.#checkpoint(result);
+      return { prior: prior.binding, reused: !!x.answer, result };
     });
   }
   job(id) {
@@ -148,19 +150,30 @@ export class Journal {
     const j = this.job(id);
     if (!j || !j.result) return 'hold';
     const receipt = { effect: hash([this.id, id, j.payload, j.generation, j.result]), verdict: j.result };
-    const active = async () => (await approved({ ...receipt })) && j.generation === this.generation();
+    const active = async () => (await approved({ ...receipt })) === true && j.generation === this.generation();
     if (!(await active())) return 'hold';
-    const mine = this.db
-      .prepare("update jobs set state='inflight' where scope=? and id=? and state='pending'")
-      .run(this.id, id).changes;
     let rows = await provider.lookup(receipt.effect);
-    if (!rows.length && mine && (await active())) {
-      await provider.send({ ...receipt });
-      rows = await provider.lookup(receipt.effect);
+    if (!Array.isArray(rows)) return 'hold';
+    if (j.state === 'pending') {
+      // Do not strand a job on a failed read or pre-send revocation. Only the
+      // worker winning this atomic transition may initiate a write. Once the
+      // outcome is ambiguous, every retry is reconciliation only.
+      if (!rows.length && !(await active())) return 'hold';
+      const mine = this.db
+        .prepare(
+          "update jobs set state='inflight' where scope=? and id=? and state='pending' and generation=(select count(*) from events where scope=?)",
+        )
+        .run(this.id, id, this.id).changes;
+      if (!mine) return 'hold';
+      if (!rows.length) {
+        await provider.send({ ...receipt });
+        rows = await provider.lookup(receipt.effect);
+      }
     }
     if (
+      !Array.isArray(rows) ||
       rows.length !== 1 ||
-      rows[0].effect !== receipt.effect ||
+      rows[0]?.effect !== receipt.effect ||
       rows[0].verdict !== receipt.verdict ||
       !(await active())
     )
