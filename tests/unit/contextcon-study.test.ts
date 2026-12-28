@@ -47,3 +47,17 @@ describe('the reader test', () => {
     expect(() => readers([made(1, 9), made(1, 9)], blank)).toThrow(/same reader/);
   });
 });
+
+it('keeps missed assignments and timeouts, rejects altered exports', () => {
+  const one = made(1, 300, true);
+  one.items = one.items.slice(0, 1);
+  const scores = sheet([one]).map((s) => ({
+    ...s,
+    right: [true, true, true] as [boolean, boolean, boolean],
+  }));
+  const result = readers([one], scores);
+  expect(result.A.whatWouldChangeIt).toMatchObject({ n: 0, of: 3 });
+  expect(result.B.explained.of).toBe(3);
+  expect(() => readers([one], [...scores, ...scores])).toThrow(/Duplicate/);
+  expect(() => readers([one], [{ ...scores[0]!, answers: ['altered', '', ''] }])).toThrow(/Changed/);
+});

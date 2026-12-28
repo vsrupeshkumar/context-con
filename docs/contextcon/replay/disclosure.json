@@ -1,0 +1,18 @@
+{
+  "browser": "156.0.8078.79",
+  "scope": "isolated JSON only",
+  "channels": [
+    "DOM",
+    "cookies, local storage and IndexedDB",
+    "session storage",
+    "console",
+    "export",
+    "connected report"
+  ],
+  "leaks": 0,
+  "explanation": {
+    "verdict": "STOP",
+    "expected": true,
+    "source": "Production refund requires review if amount >= 250000 USD-cent"
+  }
+}

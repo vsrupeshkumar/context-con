@@ -1,0 +1,73 @@
+{
+  "server": {
+    "name": "Meko",
+    "version": "1.20261215.0"
+  },
+  "time": "2026-12-28T00:52:10.410Z",
+  "initial": 3,
+  "repeat": 0,
+  "changed": 1,
+  "limit": 341789,
+  "outcomes": [
+    "CLEAR",
+    "STOP",
+    "CLEAR"
+  ],
+  "drops": 1,
+  "restored": true,
+  "rows": [
+    {
+      "expected": "R17.v2",
+      "query": "Which production refund amount requires review?",
+      "hits": [
+        "R17",
+        "R17.v2",
+        "U08.v2"
+      ],
+      "rank": 2
+    },
+    {
+      "expected": "R17.v2",
+      "query": "When must a refund be reviewed?",
+      "hits": [
+        "R17",
+        "R17.v2"
+      ],
+      "rank": 2
+    },
+    {
+      "expected": "U08.v2",
+      "query": "Evidence attachment upload byte limit",
+      "hits": [
+        "U08.v2",
+        "T09.v2"
+      ],
+      "rank": 1
+    },
+    {
+      "expected": "U08.v2",
+      "query": "How big may an evidence upload be?",
+      "hits": [
+        "U08.v2"
+      ],
+      "rank": 1
+    },
+    {
+      "expected": "T09.v2",
+      "query": "How long is an export link valid?",
+      "hits": [
+        "T09.v2",
+        "U08.v2"
+      ],
+      "rank": 1
+    },
+    {
+      "expected": "T09.v2",
+      "query": "Export link expiry time in milliseconds",
+      "hits": [
+        "T09.v2"
+      ],
+      "rank": 1
+    }
+  ]
+}
