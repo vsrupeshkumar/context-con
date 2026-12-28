@@ -2,6 +2,8 @@
 
 # ContextCourt
 
+[Backend decision replay](docs/contextcon/JUDGE_REPORT.md) · [Run the evidence](docs/contextcon/REPRODUCE.md)
+
 ### Your agents read the rules. Then they break them.
 
 ContextCourt holds a coding agent to what your team already decided, and quotes the line it broke.

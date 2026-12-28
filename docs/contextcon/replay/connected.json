@@ -1,0 +1,374 @@
+{
+  "server": {
+    "name": "Meko",
+    "version": "1.20261215.0"
+  },
+  "time": "2026-12-28T00:48:28.040Z",
+  "artifact": "2b085a66e1ebde06db20f20929e0a2cc842cb451f618cff1502442b6abff7253",
+  "exit": 73,
+  "revoked": {
+    "status": "hold",
+    "log": []
+  },
+  "recovered": {
+    "status": "verified",
+    "log": [
+      "conversation_create",
+      "conversation_get"
+    ]
+  },
+  "recoveryMs": 1024.0324890000002,
+  "receipts": [
+    {
+      "effect": "91a37524f79390a2cbc30144c4d13c1feeb212588f10b1deb5d84f88d6d3a37f",
+      "verdict": "STOP"
+    }
+  ],
+  "method": "Probe equality and both adjacent values at the new limit. Never reuse the earlier verdict.",
+  "additions": 1,
+  "checks": [
+    {
+      "source": {
+        "tenant": "north",
+        "datapack": "review",
+        "rule": "N55",
+        "revision": "N55",
+        "previous": null,
+        "actor": "owner",
+        "source": "credit#N55",
+        "quote": "Production credits require approval at 187531 USD cents",
+        "from": "2026-12-12T00:00:00Z",
+        "until": null,
+        "unit": "USD-cent",
+        "op": ">=",
+        "limit": 187531
+      },
+      "snapshot": {
+        "commit": "450dbc673576890fcc5fe703372beae1769db71a",
+        "files": {
+          "rule.mjs": "import {identity} from './helper.mjs'; export function check(x){return identity(x>187531)}",
+          "helper.mjs": "export const identity=x=>x"
+        }
+      },
+      "actor": "local",
+      "parent": null,
+      "test": "16d4a0d679911f83fb70b41ca0831e70b7dd0e9534694d596abbb20a4bd685b6",
+      "runtime": "24.22.3",
+      "rows": [
+        {
+          "value": 0,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 187530,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 187531,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": false
+        },
+        {
+          "value": 187532,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 300000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 499999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 500000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        }
+      ],
+      "status": "fail",
+      "exit": 1,
+      "approval": "none",
+      "receipt": "ced29caf0a9a02e73b82d624bb7838c286f01ade54d81de33d0da3de5ca0249e"
+    },
+    {
+      "source": {
+        "tenant": "north",
+        "datapack": "review",
+        "rule": "N55",
+        "revision": "N55",
+        "previous": null,
+        "actor": "owner",
+        "source": "credit#N55",
+        "quote": "Production credits require approval at 187531 USD cents",
+        "from": "2026-12-12T00:00:00Z",
+        "until": null,
+        "unit": "USD-cent",
+        "op": ">=",
+        "limit": 187531
+      },
+      "snapshot": {
+        "commit": "af290a7a7aeeed1a1dc7b58d93036afce0bb16af",
+        "files": {
+          "rule.mjs": "import {identity} from './helper.mjs'; export function check(x){return identity(x>=187531)}",
+          "helper.mjs": "export const identity=x=>x"
+        }
+      },
+      "actor": "local",
+      "parent": null,
+      "test": "16d4a0d679911f83fb70b41ca0831e70b7dd0e9534694d596abbb20a4bd685b6",
+      "runtime": "24.22.3",
+      "rows": [
+        {
+          "value": 0,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 187530,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 187531,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 187532,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 300000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 499999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 500000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        }
+      ],
+      "status": "pass",
+      "exit": 0,
+      "approval": "none",
+      "receipt": "f3419af10008498dfe4aa6913cd57ec56c0a03a598bedb891f24cfb7ad4dc938"
+    }
+  ],
+  "rows": [
+    {
+      "phase": "stable",
+      "arm": "copied",
+      "choice": 500000,
+      "found": null,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 0,
+      "syncMs": 0,
+      "elapsedMs": 184.44222499999978
+    },
+    {
+      "phase": "stable",
+      "arm": "current",
+      "choice": 500000,
+      "found": null,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 0,
+      "syncMs": 10.374832999999853,
+      "elapsedMs": 171.56876899999952
+    },
+    {
+      "phase": "stable",
+      "arm": "retrieval",
+      "choice": 500000,
+      "found": 500000,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 1,
+      "syncMs": 0,
+      "elapsedMs": 193.85204199999953
+    },
+    {
+      "phase": "stable",
+      "arm": "record",
+      "choice": 500000,
+      "found": null,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 1,
+      "syncMs": 0,
+      "elapsedMs": 198.05139299999973
+    },
+    {
+      "phase": "divergent",
+      "arm": "copied",
+      "choice": 500000,
+      "found": null,
+      "first": false,
+      "final": true,
+      "rounds": 2,
+      "calls": 0,
+      "syncMs": 0,
+      "elapsedMs": 211.28048099999978
+    },
+    {
+      "phase": "divergent",
+      "arm": "current",
+      "choice": 341789,
+      "found": null,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 0,
+      "syncMs": 64.6492959999996,
+      "elapsedMs": 166.9635589999998
+    },
+    {
+      "phase": "divergent",
+      "arm": "retrieval",
+      "choice": 500000,
+      "found": 500000,
+      "first": false,
+      "final": true,
+      "rounds": 2,
+      "calls": 1,
+      "syncMs": 0,
+      "elapsedMs": 214.18664900000022
+    },
+    {
+      "phase": "divergent",
+      "arm": "record",
+      "choice": 341789,
+      "found": null,
+      "first": true,
+      "final": true,
+      "rounds": 1,
+      "calls": 1,
+      "syncMs": 0,
+      "elapsedMs": 86.34431300000051
+    }
+  ],
+  "hits": [
+    [
+      500000
+    ],
+    [
+      500000,
+      341789
+    ]
+  ],
+  "log": [
+    "datapack_list",
+    "datapack_create",
+    "conversation_create",
+    "conversation_get",
+    "conversation_create",
+    "conversation_create",
+    "artifact_put",
+    "artifact_get",
+    "artifact_get",
+    "memory_get_all",
+    "memory_get_all",
+    "memory_add",
+    "memory_get_all",
+    "memory_get_all",
+    "memory_promote",
+    "memory_get_all",
+    "memory_get_all",
+    "memory_add",
+    "artifact_put",
+    "context_search",
+    "artifact_get",
+    "memory_add",
+    "artifact_put",
+    "context_search",
+    "artifact_get"
+  ],
+  "canaryLeaked": false
+}

@@ -1,0 +1,348 @@
+{
+  "time": "2026-12-28T00:52:50.546Z",
+  "before": "CLEAR",
+  "race": [
+    {
+      "won": false,
+      "refresh": "STOP"
+    },
+    {
+      "won": true
+    }
+  ],
+  "stale": "hold",
+  "publication": "verified",
+  "provider": "array test double",
+  "effects": 1,
+  "exit": 74,
+  "resumed": {
+    "binding": "05d3064ff26df3e14f95eeccb542cc7cc9429e64fbdcb56e0770ad062e119507",
+    "verdict": "CLEAR",
+    "sources": [
+      {
+        "revision": "R17.v2",
+        "quote": "Production refund requires review if amount >= 250000 USD-cent",
+        "source": "handbook#R17.v2",
+        "digest": "62e8497d5d1349b00dd96e0461a967a742bb8f4258a12bc8dfb057ea678df357"
+      }
+    ],
+    "invalid": [],
+    "expected": false,
+    "question": null,
+    "reused": true
+  },
+  "traces": [
+    {
+      "source": {
+        "tenant": "north",
+        "datapack": "review",
+        "rule": "R17",
+        "revision": "R17.v2",
+        "previous": "R17",
+        "actor": "owner",
+        "source": "handbook#R17.v2",
+        "quote": "Production refund requires review if amount >= 250000 USD-cent",
+        "from": "2026-12-12T00:00:00Z",
+        "until": null,
+        "unit": "USD-cent",
+        "op": ">=",
+        "limit": 250000
+      },
+      "snapshot": {
+        "commit": "4879769a2228553440981148fd41333e82eba928",
+        "files": {
+          "rule.mjs": "import {identity} from './helper.mjs'; export function check(x){return identity(x>=250000)}",
+          "helper.mjs": "export const identity=x=>x"
+        }
+      },
+      "actor": "local",
+      "parent": null,
+      "test": "4e5e750aa54103fd98f099da724b93b02d3a9a182fe496bcda15511206923f2f",
+      "runtime": "24.22.3",
+      "rows": [
+        {
+          "value": 0,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 249999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 250000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 250001,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 300000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 499999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 500000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        }
+      ],
+      "status": "pass",
+      "exit": 0,
+      "approval": "none",
+      "receipt": "22bc9fef8455629f5afde2c390019a02d514f234d68863af0d6402efc35fbd54"
+    },
+    {
+      "source": {
+        "tenant": "north",
+        "datapack": "review",
+        "rule": "R17",
+        "revision": "R17.v2",
+        "previous": "R17",
+        "actor": "owner",
+        "source": "handbook#R17.v2",
+        "quote": "Production refund requires review if amount >= 250000 USD-cent",
+        "from": "2026-12-12T00:00:00Z",
+        "until": null,
+        "unit": "USD-cent",
+        "op": ">=",
+        "limit": 250000
+      },
+      "snapshot": {
+        "commit": "417f88e6e6a456d7a045c5935f8ffcd8c7fb8cc5",
+        "files": {
+          "rule.mjs": "import {identity} from './helper.mjs'; export function check(x){return identity(250000<=x)}",
+          "helper.mjs": "export const identity=x=>x"
+        }
+      },
+      "actor": "local",
+      "parent": null,
+      "test": "4e5e750aa54103fd98f099da724b93b02d3a9a182fe496bcda15511206923f2f",
+      "runtime": "24.22.3",
+      "rows": [
+        {
+          "value": 0,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 249999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 250000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 250001,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 300000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 499999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 500000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        }
+      ],
+      "status": "pass",
+      "exit": 0,
+      "approval": "none",
+      "receipt": "7f172152ab64367841c6ff51b97298082e0e6ced772ab5de15e4c26b0d3aec9a"
+    },
+    {
+      "source": {
+        "tenant": "north",
+        "datapack": "review",
+        "rule": "R17",
+        "revision": "R17.v2",
+        "previous": "R17",
+        "actor": "owner",
+        "source": "handbook#R17.v2",
+        "quote": "Production refund requires review if amount >= 250000 USD-cent",
+        "from": "2026-12-12T00:00:00Z",
+        "until": null,
+        "unit": "USD-cent",
+        "op": ">=",
+        "limit": 250000
+      },
+      "snapshot": {
+        "commit": "a4a6eafc271e52c4242b69f306e00e05d821f8fc",
+        "files": {
+          "rule.mjs": "import {identity} from './helper.mjs'; export function check(x){return identity(x>250000)}",
+          "helper.mjs": "export const identity=x=>x"
+        }
+      },
+      "actor": "local",
+      "parent": null,
+      "test": "4e5e750aa54103fd98f099da724b93b02d3a9a182fe496bcda15511206923f2f",
+      "runtime": "24.22.3",
+      "rows": [
+        {
+          "value": 0,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 249999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": false,
+          "got": false
+        },
+        {
+          "value": 250000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": false
+        },
+        {
+          "value": 250001,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 300000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 499999,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        },
+        {
+          "value": 500000,
+          "facts": {
+            "env": "production",
+            "currency": "USD"
+          },
+          "event": "2026-12-12T00:00:00Z",
+          "want": true,
+          "got": true
+        }
+      ],
+      "status": "fail",
+      "exit": 1,
+      "approval": "none",
+      "receipt": "996f495360298093d5869cb5e4d24d913fa88cfa453ce5177cdec77cc9554e91"
+    }
+  ]
+}

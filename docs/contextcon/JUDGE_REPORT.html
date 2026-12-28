@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ContextCourt decision replay</title><body><main><h1>ContextCourt decision replay</h1>
+<p>A payments team lowered the review threshold from $5,000 to $2,500. The old code skipped review at $3,000. The first patch used a strict comparison and missed $2,500. The final patch passed the same test. All actors and repositories were synthetic. No release was approved.</p>
+<p>Run npm ci and npm run court:verify with Node 24 and Git. For a new amount run npm run court:quick -- --cents 325037. See <a href="REPRODUCE.md">setup and limits</a> and the <a href="replay/manifest.json">manifest</a>.</p>
+<h2>Code and authority</h2>
+<p>- R17 · pass · failed 0/5 · 3f71c7f1d2bd</p>
+<p>- R17.v2 · outdated · failed 4/7 · 31a33c88eb14</p>
+<p>- R17.v2 · fail · failed 1/7 · 8185015c260d</p>
+<p>- R17.v2 · pass · failed 0/7 · fe094e545a0e</p>
+<p>- U08 · pass · failed 0/5 · 182de1687cf8</p>
+<p>- U08.v2 · outdated · failed 4/7 · 949526e5a1e8</p>
+<p>- U08.v2 · fail · failed 2/7 · 86cf88103824</p>
+<p>- U08.v2 · pass · failed 0/7 · 6f9d4968020e</p>
+<p>- T09 · pass · failed 0/4 · 0a07c112db7a</p>
+<p>- T09.v2 · outdated · failed 3/6 · 69014cb841c7</p>
+<p>- T09.v2 · fail · failed 1/6 · 7df5e8e2077d</p>
+<p>- T09.v2 · pass · failed 0/6 · 7479acc055cb</p>
+<p>- V02 · pass · failed 0/4 · 47829a81453b</p>
+<p>- M1 · <a href="replay/proofs.json">Repaired executable failures under unchanged tests</a> <strong>2/2</strong></p>
+<p>Five repositories entered the recall. The initial outcomes were outdated, fail, pass, unbound, unrunnable. Missing bindings and runtime failures remain unresolved. A valid plan does not certify code. Code passing a finite test does not authorize release.</p>
+<p>- M2 · <a href="replay/controls.json">Affected histories located by direct citation search</a> <strong>1/2</strong></p>
+<p>- M3 · <a href="replay/controls.json">Histories reevaluated by the dependency index</a> <strong>3/4</strong></p>
+<p>The index matched full replay and found the uncited change. Removing only the original source left a wrong CLEAR. Removing all derived copies produced UNCHECKED. No automatic correction was demonstrated.</p>
+<p>- M4 · <a href="replay/proofs.json">Automated clauses in a mixed plan</a> <strong>1/2</strong></p>
+<p>One unsupported clause kept the plan UNCHECKED. Signed overrides used temporary fixture keys. The in-scope, reopened, expired, other-merchant and conflicting results were CLEAR, CLEAR, STOP, STOP, REVIEW.</p>
+<h2>What sharing contributed</h2>
+<p>Local Meko 1.20261215.0 stored the proof archive. A second MCP client retrieved the archive by hash. An unseen 341789-cent rule yielded CLEAR → STOP → CLEAR. A deliberately dropped response interrupted a connected read. Reconnection restored the same history. Reimporting the original policies published 0 new versions.</p>
+<p>- M5 · <a href="replay/retrieval.json">Exact revised or current source ranked first on authored queries</a> <strong>4/6</strong></p>
+<p>- M6 · <a href="replay/retrieval.json">Current source found in the first five</a> <strong>6/6</strong></p>
+<p>Both refund queries ranked the old version above its replacement. The signed chain resolved the current rule. The six prompts concern only three rules.</p>
+<p>- M7 · <a href="replay/connected.json">stable first attempts passing</a> <strong>4/4</strong></p>
+<p>- copied · first pass · final pass · rounds 1 · 184 ms including 0 ms sync · 0 MCP calls</p>
+<p>- current · first pass · final pass · rounds 1 · 172 ms including 10 ms sync · 0 MCP calls</p>
+<p>- retrieval · first pass · final pass · rounds 1 · 194 ms including 0 ms sync · 1 MCP calls</p>
+<p>- record · first pass · final pass · rounds 1 · 198 ms including 0 ms sync · 1 MCP calls</p>
+<p>- M8 · <a href="replay/connected.json">divergent first attempts passing</a> <strong>2/4</strong></p>
+<p>- copied · first fail · final pass · rounds 2 · 211 ms including 0 ms sync · 0 MCP calls</p>
+<p>- current · first pass · final pass · rounds 1 · 167 ms including 65 ms sync · 0 MCP calls</p>
+<p>- retrieval · first fail · final pass · rounds 2 · 214 ms including 0 ms sync · 1 MCP calls</p>
+<p>- record · first pass · final pass · rounds 1 · 86 ms including 0 ms sync · 1 MCP calls</p>
+<p>The synchronized file matched the active record on first attempts and was faster on the stable branch. The record client received the current artifact hash. Search used the first matching memory. Each condition ran once. These local timings exclude model costs, reviewer time and common setup. No productivity advantage is established.</p>
+<h2>Interruption and recovery</h2>
+<p>After a worker exited immediately after sending, a fresh worker made 0 provider calls under revoked approval. Restored authorization allowed verification in 1024 ms with 1 matching message and no resend. This is a single SQLite and local Meko run. Missing or ambiguous receipts remain on hold.</p>
+<p>- M9 · <a href="replay/handoff.json">Conditional changes accepted in a two-process race</a> <strong>1/2</strong></p>
+<p>- M10 · <a href="replay/stress.json">SQLite contention groups with one accepted writer</a> <strong>3/3</strong></p>
+<p>The race used a publication double. The losing maintainer refreshed CLEAR to STOP. SQLite groups used 2, 10, 50 processes in batches of at most 5. A stale worker could not finalize after lease expiry.</p>
+<p>The interrupted promotion reused one existing memory. A separate credit function failed at equality and passed after repair. A <a href="replay/disclosure.json">disclosure check</a> found no synthetic email in the inspected JSON, console or isolated Chromium state. Provider logs and the product UI were outside this check.</p>
+<h2>Limits</h2>
+<p>The <a href="EVALUATION.md">existing evaluation</a> measures the original detector. The new structured interpreter runs separately. No reader, human approver or signed-in coding client participated. External labels, distributed database failover, production authorization and Cloud remain unverified.</p></main></body></html>

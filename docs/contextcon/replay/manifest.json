@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "files": {
+    "connected.json": "3e07771682f2c17292d608647c95500723ffb31d1f818058d1c13350aaba0afd",
+    "controls.json": "b18a3a1647c26f5e55d224fc25e0aa8c103c0e31cc1495057b965f49e57878c2",
+    "disclosure.json": "c6cee69ee5f2a15ba092df627cc1cd2e727c944486361a0110dcf1c0c3ed1d46",
+    "handoff.json": "5a173c3bbed78a0c434a53523c115574ceb8a132758ef1079ecb22a3ca487ec7",
+    "proofs.json": "2b085a66e1ebde06db20f20929e0a2cc842cb451f618cff1502442b6abff7253",
+    "retrieval.json": "e039f25992cac2322435027646efa2d2bd9fa751b0d2c4dc85e0badcd16859b2",
+    "stress.json": "9e94990157803fa8bf6c8da36d3f84dc9529221911bf5334865c67beed2c623e"
+  },
+  "claims": [
+    {
+      "id": "M1",
+      "title": "Repaired executable failures under unchanged tests",
+      "source": "proofs.json",
+      "n": 2,
+      "total": 2
+    },
+    {
+      "id": "M2",
+      "title": "Affected histories located by direct citation search",
+      "source": "controls.json",
+      "n": 1,
+      "total": 2
+    },
+    {
+      "id": "M3",
+      "title": "Histories reevaluated by the dependency index",
+      "source": "controls.json",
+      "n": 3,
+      "total": 4
+    },
+    {
+      "id": "M4",
+      "title": "Automated clauses in a mixed plan",
+      "source": "proofs.json",
+      "n": 1,
+      "total": 2
+    },
+    {
+      "id": "M5",
+      "title": "Exact revised or current source ranked first on authored queries",
+      "source": "retrieval.json",
+      "n": 4,
+      "total": 6
+    },
+    {
+      "id": "M6",
+      "title": "Current source found in the first five",
+      "source": "retrieval.json",
+      "n": 6,
+      "total": 6
+    },
+    {
+      "id": "M7",
+      "title": "stable first attempts passing",
+      "source": "connected.json",
+      "n": 4,
+      "total": 4
+    },
+    {
+      "id": "M8",
+      "title": "divergent first attempts passing",
+      "source": "connected.json",
+      "n": 2,
+      "total": 4
+    },
+    {
+      "id": "M9",
+      "title": "Conditional changes accepted in a two-process race",
+      "source": "handoff.json",
+      "n": 1,
+      "total": 2
+    },
+    {
+      "id": "M10",
+      "title": "SQLite contention groups with one accepted writer",
+      "source": "stress.json",
+      "n": 3,
+      "total": 3
+    }
+  ],
+  "environment": {
+    "node": "24.22.3",
+    "server": {
+      "name": "Meko",
+      "version": "1.20261215.0"
+    },
+    "browser": "156.0.8078.79"
+  },
+  "dates": [
+    "2026-12-28T00:47:20.955Z",
+    "2026-12-28T00:48:28.040Z",
+    "2026-12-28T00:52:10.410Z",
+    "2026-12-28T00:52:50.546Z",
+    "2026-12-28T00:49:40.938Z"
+  ],
+  "generatorSources": {
+    "check.test.mjs": "d41de5dce2f903b816585320bf7be58099d08b7f76e19606e23ac377173cc3b7",
+    "clauses.mjs": "9fb0e6a849b65073c995eec4aba4f2aecafa4079c115f3a1e3923f9683f01461",
+    "connected.mjs": "6af7722e70a94ad6eab6f832b94252d3292dd3782d83a3c66f559d62df82d915",
+    "controls.mjs": "98c9e6263b76277a163d1e0dc439e59e200114eab63c0b5a702cb2d51f300495",
+    "disclosure.mjs": "ad7f65fe4a41983c88e8717ef507f26eff2a4f849ebf07056db6d4e6dcccd296",
+    "fixtures.mjs": "c80984c2e39d0c7582e6fa04cd341c29eaafb79c35ca431990d757888a226e74",
+    "handoff.mjs": "c2b4851aaab5bc0bda9ef35ddee7245f5ffa61f88d68e0155b0019027c2e40d1",
+    "index.mjs": "d17d6b5f682110a5ba788c7db5131add1fe66f651feec29527ca4cad23ec4bb7",
+    "journal.mjs": "e45c3948cd947d246bc6a1ef49020bce26ce7e32152d23486d9b640629c03738",
+    "policy.mjs": "9155623d19207ad9a35cb0376d8c99fcbefd5f4a4febdd3cc4ffc28d9b7fca8b",
+    "proof.mjs": "7273a488de42d2b7e79a0434d7366d3141ad64ee16ea4099cb2898da316884d9",
+    "replay.mjs": "43ca3d88f91c9992dc194c9c4627f65eca7969db6ac4fff55f59d988789a1ee0",
+    "report.mjs": "c504dab6baa5cea79475699e0a3ad98b868339530cb5b24d447bf391d509d583",
+    "retrieval.mjs": "1a239c9dac9b5a44644aeb430f7c11509e0608e219bf14f6783994643cfa92ae",
+    "review.mjs": "a7f445b2c98e34d42d48af692228285c28d0676f49cc02e5b3dc742a86a2c6dc",
+    "stress.mjs": "5ce6d5c9d54cd565258b3411c62083d792a3f21da13d8f77e8ad5121f07f96d1",
+    "transport.mjs": "5eb43a6ba81b38e9227fe5f56b40fc4907937020c3b38f52aeaf8c20423d8a7d",
+    "trials.mjs": "e8bd449b293c013572e2426ba2c30544ab821e4cd846459cfcc74fa8e17fead2"
+  }
+}

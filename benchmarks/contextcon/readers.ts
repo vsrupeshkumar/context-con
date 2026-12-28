@@ -9,7 +9,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { WITHIN, type Answer, type Session } from '../../src/frontend/meko/study';
+import { z } from 'zod';
+import { assign, WITHIN, type Answer, type Session } from '../../src/frontend/meko/study';
 import { rate, type Rate } from './score';
 
 export interface Scored {
@@ -39,6 +40,42 @@ export function sheet(sessions: Session[]): Scored[] {
 export function readers(sessions: Session[], scores: Scored[]) {
   const ids = sessions.map((s) => s.reader);
   if (new Set(ids).size !== ids.length) throw new Error('Two files have the same reader number.');
+  const mark = z.boolean().nullable();
+  const expected = new Map(sheet(sessions).map((x) => [x.key, x]));
+  if (new Set(scores.map((x) => x.key)).size !== scores.length) throw Error('Duplicate mark');
+  for (const row of scores) {
+    const original = expected.get(row.key);
+    if (
+      !original ||
+      row.caseId !== original.caseId ||
+      JSON.stringify(row.answers) !== JSON.stringify(original.answers)
+    )
+      throw Error('Changed answers');
+    z.tuple([mark, mark, mark]).parse(row.right);
+  }
+  for (const s of sessions) {
+    const assigned = assign(s.reader);
+    if (
+      s.kind !== 'contextcon-reader-session' ||
+      !Number.isSafeInteger(s.reader) ||
+      s.reader < 1 ||
+      new Set(s.items.map((x) => x.position)).size !== s.items.length
+    )
+      throw Error('Invalid session');
+    for (const x of s.items) {
+      const task = assigned[x.position - 1];
+      if (
+        !task ||
+        task.caseId !== x.caseId ||
+        task.view !== x.view ||
+        typeof x.timedOut !== 'boolean' ||
+        !Number.isFinite(x.seconds) ||
+        x.seconds < 0
+      )
+        throw Error('Invalid assignment');
+      z.tuple([z.string(), z.string(), z.string()]).parse(x.answers);
+    }
+  }
   const by = new Map(scores.map((s) => [s.key, s.right]));
   const all = sessions.flatMap((s) =>
     s.items.map((x) => {
@@ -49,7 +86,7 @@ export function readers(sessions: Session[], scores: Scored[]) {
         ...x,
         reader: s.reader,
         explained: Boolean(right[0] && right[1]) && !x.timedOut,
-        third: right[2]!,
+        third: !x.timedOut && right[2]!,
       };
     }),
   );
@@ -60,9 +97,9 @@ export function readers(sessions: Session[], scores: Scored[]) {
       .map((x) => x.seconds)
       .sort((a, b) => a - b);
     return {
-      inTwoMinutes: rate(xs.filter((x) => x.explained && x.seconds <= WITHIN).length, xs.length),
-      explained: rate(xs.filter((x) => x.explained).length, xs.length),
-      whatWouldChangeIt: rate(xs.filter((x) => x.third).length, xs.length),
+      inTwoMinutes: rate(xs.filter((x) => x.explained && x.seconds <= WITHIN).length, sessions.length * 3),
+      explained: rate(xs.filter((x) => x.explained).length, sessions.length * 3),
+      whatWouldChangeIt: rate(xs.filter((x) => x.third).length, sessions.length * 3),
       medianSecondsWhenRight: times.length ? times[Math.floor((times.length - 1) / 2)]! : null,
     };
   };
@@ -71,7 +108,7 @@ export function readers(sessions: Session[], scores: Scored[]) {
     readers: sessions.length,
     A: view('A'),
     B: view('B'),
-    firstCase: rate(first.filter((x) => x.explained && x.seconds <= WITHIN).length, first.length),
+    firstCase: rate(first.filter((x) => x.explained && x.seconds <= WITHIN).length, sessions.length),
   };
 }
 

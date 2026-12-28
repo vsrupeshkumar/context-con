@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-28T00:49:40.938Z",
+  "database": "local SQLite",
+  "maxWorkers": 5,
+  "races": [
+    {
+      "count": 2,
+      "accepted": 1
+    },
+    {
+      "count": 10,
+      "accepted": 1
+    },
+    {
+      "count": 50,
+      "accepted": 1
+    }
+  ],
+  "first": 1,
+  "fresh": 2,
+  "stale": false
+}

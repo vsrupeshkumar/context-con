@@ -1,0 +1,151 @@
+{
+  "before": {
+    "changed": [
+      "R17"
+    ],
+    "checked": [
+      "cited",
+      "summary",
+      "low",
+      "outside"
+    ],
+    "results": {
+      "cited": "CLEAR",
+      "summary": "CLEAR",
+      "low": "CLEAR",
+      "outside": "UNCHECKED"
+    }
+  },
+  "repeat": {
+    "changed": [],
+    "checked": [],
+    "results": {
+      "cited": "CLEAR",
+      "summary": "CLEAR",
+      "low": "CLEAR",
+      "outside": "UNCHECKED"
+    }
+  },
+  "afterReplay": {
+    "changed": [
+      "R17"
+    ],
+    "checked": [
+      "cited",
+      "summary",
+      "low"
+    ],
+    "results": {
+      "cited": "STOP",
+      "summary": "STOP",
+      "low": "CLEAR",
+      "outside": "UNCHECKED"
+    }
+  },
+  "full": {
+    "changed": [
+      "R17"
+    ],
+    "checked": [
+      "cited",
+      "summary",
+      "low",
+      "outside"
+    ],
+    "results": {
+      "cited": "STOP",
+      "summary": "STOP",
+      "low": "CLEAR",
+      "outside": "UNCHECKED"
+    }
+  },
+  "changes": [
+    "cited",
+    "summary"
+  ],
+  "hits": [
+    "cited",
+    "low",
+    "outside"
+  ],
+  "found": [
+    "cited"
+  ],
+  "removals": [
+    {
+      "retrieved": [
+        "handbook#R17.v2",
+        "handbook#U08.v2",
+        "handbook#T09.v2"
+      ],
+      "cited": "handbook#R17.v2",
+      "result": "STOP"
+    },
+    {
+      "retrieved": [
+        "handbook#U08.v2",
+        "handbook#T09.v2"
+      ],
+      "cited": null,
+      "result": "UNCHECKED"
+    },
+    {
+      "retrieved": [
+        "handbook#R17.v2",
+        "handbook#U08.v2"
+      ],
+      "cited": "handbook#R17.v2",
+      "result": "STOP"
+    },
+    {
+      "retrieved": [
+        "handbook#R17.v2"
+      ],
+      "cited": "handbook#R17.v2",
+      "result": "STOP"
+    },
+    {
+      "retrieved": [
+        "handbook#R17.v2",
+        "copy"
+      ],
+      "cited": "handbook#R17.v2",
+      "result": "STOP"
+    },
+    {
+      "retrieved": [
+        "copy"
+      ],
+      "cited": "copy",
+      "result": "STOP"
+    },
+    {
+      "retrieved": [],
+      "cited": null,
+      "result": "UNCHECKED"
+    }
+  ],
+  "copies": [
+    {
+      "supports": 2,
+      "wrong": "CLEAR",
+      "control": "STOP",
+      "corrected": 0,
+      "reopened": 0
+    },
+    {
+      "supports": 1,
+      "wrong": "CLEAR",
+      "control": "STOP",
+      "corrected": 0,
+      "reopened": 0
+    },
+    {
+      "supports": 0,
+      "wrong": "UNCHECKED",
+      "control": "STOP",
+      "corrected": 0,
+      "reopened": 0
+    }
+  ]
+}
