@@ -33,6 +33,65 @@ Use a scope-specific host for each existing signed append to the same journal. A
 readers of a workspace must use the same authoritative registry and allowlist. Restrict
 access at the host level. The JSON stream is for trusted operators, not tenant authentication.
 
+## Check a running backend
+
+Use a private host file pointing at an existing, initialized journal. Run the local
+check from the repository root. It opens SQLite read-only and works within one snapshot.
+
+    npm run -s court:ready -- /private/host.json
+
+The JSON result includes counts and issue codes. Exit code 0 means the selected
+checks passed. Exit code 1 means a check failed. An empty directory, missing schema,
+or unreadable configuration returns `host_or_journal_unavailable`. The probe never
+creates a journal, advances the cursor, repairs data or refreshes a decision.
+Each allowed rule needs one active, verified policy. A correctly held case is healthy.
+
+| Issue | Operator action |
+| --- | --- |
+| `unverified_authority`, `missing_policy`, `ambiguous_policy` | Check the host key registry, scope and effective policy dates. Resolve conflicting revisions with the maintainer. |
+| `stale_policy_index`, `replay_mismatch` | Run `sync` through the normal host, then `verify`. Inspect any remaining mismatch before repair. |
+| `damaged_index_or_cache` | Back up the journal, then use `rebuild` to restore derived data from the specifications. |
+| `sqlite_integrity`, `damaged_change_log` | Stop writes and reconcile against a known good backup. Rebuilding case results cannot restore missing event history. |
+
+### Optional Meko check
+
+Set `MEKO_MCP_URL`, `MEKO_TOKEN` and `MEKO_DATAPACK` in the private host environment.
+Use an HTTPS endpoint or HTTP on loopback. The datapack name must resolve to the exact
+ID in `scope.datapack`. No token belongs in a request, the host JSON or a Git commit.
+
+    npm run -s court:ready -- /private/host.json --meko
+
+Only after the local checks pass does this mode perform the MCP handshake, list tools,
+check the receipt adapter's argument names and types, and look up the named datapack.
+The schema check records the adapter's calls locally. No case, receipt, conversation
+or datapack is sent or created by that recorder. No remote tool other than
+`datapack_list` is invoked. A stand-in, unlisted schema, mismatched ID or failed
+connection keeps the result unready. Success establishes read access and schema
+compatibility. Write permission, production uptime and release approval remain separate.
+
+### Deliver an approved receipt
+
+A trusted host using the repository's TypeScript loader can import `deliverReview`
+from `backend/live/receipts.mjs`. Call it with an open LiveReview, the exact ID and
+receipt returned by `get`, the scoped Meko client and a current permission callback.
+
+    const result = await deliverReview(live, { id, receipt }, meko, approved)
+
+Keep a stable host scope and rule across retries. The callback receives the local
+intent and must explicitly return `true` each time it is checked. Check permission
+against the current host registry. Recreate the runtime after a key change. The host
+must be able to reach the configured datapack under its own credentials.
+The normal review stream never calls this function. Only current CLEAR or STOP
+decisions with satisfied prerequisites qualify. The adapter passes an opaque effect
+digest and verdict with the normal routing fields. Case IDs, facts, signed source
+text and dependency IDs stay local.
+
+Treat `hold` as unresolved. A transport failure may throw after a write. Reopen
+the same journal and retry the exact receipt to reconcile. An uncertain write is
+never sent a second time. If no matching turn can be confirmed, keep the job held
+for operator review. SQLite and Meko cannot commit atomically. A `verified`
+result confirms one matching remote receipt and grants no release permission.
+
 ## Submitted data
 
 Each operation is an object with an op field. IDs and rule names are 1–100 letters,

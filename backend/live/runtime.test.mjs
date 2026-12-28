@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -79,6 +79,55 @@ test('empty journal abstains, a real append activates tracked work, new limits i
   assert.equal(repair.item.state, 'satisfied');
   assert.equal(live.run(read('package')).item.state, 'satisfied');
   assert.deepEqual(live.run({ op: 'verify' }).mismatches, []);
+});
+
+test('readiness detects a stale decision without updating the store or consuming a change', (t) => {
+  const { open, host, append } = setup(t);
+  const check = (config = host) => LiveReview.inspect(config, { clock: () => Date.parse(future) });
+  assert.throws(() => check());
+  assert.equal(existsSync(host.database), false);
+  const live = open();
+  assert.deepEqual(check().issues, ['missing_policy']);
+  append(base);
+  append(duration);
+  const item = live.run(put('private-case-id', 450));
+  assert.equal(check().ok, true);
+  append(smaller);
+  const before = readFileSync(host.database);
+  const stale = check();
+  assert.equal(stale.ok, false);
+  assert.deepEqual(stale.issues, ['stale_policy_index', 'replay_mismatch']);
+  assert.equal(stale.mismatches, 1);
+  assert.equal(stale.cursor, item.cursor);
+  assert.equal(JSON.stringify(stale).includes('private-case-id'), false);
+  assert.equal(JSON.stringify(stale).includes(base.quote), false);
+  assert.deepEqual(readFileSync(host.database), before);
+  const refreshed = live.run(read('private-case-id'));
+  assert.equal(refreshed.item.verdict, 'STOP');
+  assert.equal(refreshed.cursor, item.cursor + 1);
+  assert.equal(check().ok, true);
+  assert(check({ ...host, keys: [] }).issues.includes('unverified_authority'));
+  assert.equal(check().ok, true);
+});
+
+test('readiness checks scope, policy overlaps, reverse links and change sequence gaps', (t) => {
+  const { open, host, append } = setup(t);
+  const live = open();
+  const check = (config = host) => LiveReview.inspect(config, { clock: () => Date.parse(future) });
+  append(base);
+  append(duration);
+  live.run(put('x', 4));
+  live.run(put('y', 5, ['x']));
+  assert.equal(check().ok, true);
+  assert.deepEqual(check({ ...host, scope: { ...scope, tenant: 'other' } }).issues, ['missing_policy']);
+  live.journal.db.exec("DELETE FROM live_links WHERE kind='case'");
+  assert(check().issues.includes('damaged_index_or_cache'));
+  live.run({ op: 'rebuild' });
+  assert.equal(check().ok, true);
+  live.journal.db.exec('DELETE FROM live_changes WHERE seq=1');
+  assert.deepEqual(check().issues, ['damaged_change_log']);
+  append({ ...base, revision: 'competing' });
+  assert(check().issues.includes('ambiguous_policy'));
 });
 
 test('preserves state across processes, refuses stale updates, cycles and silent ID reuse', (t) => {

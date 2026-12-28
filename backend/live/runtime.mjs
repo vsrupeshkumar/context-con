@@ -1,6 +1,7 @@
 // A host-owned workspace. Only submitted cases exist. All graph reads, version
 // comparisons and updates for a call share one SQLite transaction and one clock.
 import { isAbsolute } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { Journal } from '../journal.mjs';
 import { hash } from '../policy.mjs';
@@ -35,8 +36,8 @@ const request = z.union([
 // Bump when the interpretation of a persisted result changes.
 const ENGINE = 'live-review/1';
 
-function connect(db, space) {
-  db.exec(`
+function connect(db, space, initialize = true) {
+  if (initialize) db.exec(`
     CREATE TABLE IF NOT EXISTS live_cases(
       space TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL,
       spec TEXT, result TEXT, PRIMARY KEY(space,id));
@@ -170,6 +171,54 @@ function effect(before, after) {
 }
 
 export class LiveReview {
+  // A probe must never initialize an empty file, apply migrations, fix stale
+  // decisions or consume the notifications it is supposed to check.
+  static inspect(host, { clock = Date.now } = {}) {
+    if (!isAbsolute(host.database)) throw Error('Expected an absolute journal path');
+    const r = registry(host);
+    const space = JSON.stringify([r.home.tenant, r.home.datapack]);
+    const db = new DatabaseSync(host.database, { readOnly: true });
+    try {
+      db.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=3000; BEGIN');
+      if (db.prepare('PRAGMA quick_check(1)').get().quick_check !== 'ok')
+        return { ok: false, issues: ['sqlite_integrity'] };
+      const now = clock(), at = new Date(now).toISOString();
+      const store = connect(db, space, false);
+      const rules = new ActiveRules(db, r);
+      const issues = new Set();
+      const heads = new Map(store.heads().map((row) => [row.rule, row.digest]));
+      const tracked = new Set(store.rules().map((row) => row.source));
+      let active = 0;
+      for (const rule of new Set([...r.allowed.keys(), ...tracked])) {
+        const current = rules.resolve(rule, now);
+        if (current.error) issues.add('unverified_authority');
+        else if (current.candidates.length === 0) issues.add('missing_policy');
+        else if (current.candidates.length > 1) issues.add('ambiguous_policy');
+        else active++;
+        if (tracked.has(rule)) {
+          if (heads.get(rule) !== hash([ENGINE, current.digest])) issues.add('stale_policy_index');
+          heads.delete(rule);
+        }
+      }
+      if (heads.size) issues.add('stale_policy_index');
+      const defects = store.defects();
+      if (defects.length) issues.add('damaged_index_or_cache');
+      const replay = LiveReview.#replay({ store, space, rules }, now, at, defects);
+      if (replay.mismatches.length) issues.add('replay_mismatch');
+      const cursor = store.cursor();
+      const log = db.prepare(`SELECT count(*) AS n,min(seq) AS first,
+        count(CASE WHEN NOT json_valid(body) THEN 1 END) AS bad FROM live_changes WHERE space=?`).get(space);
+      if (log.bad || log.n !== cursor || (log.n && log.first !== 1)) issues.add('damaged_change_log');
+      return {
+        ok: issues.size === 0, at, issues: [...issues], cursor,
+        allowedRules: r.allowed.size, activeRules: active, cases: replay.compared,
+        mismatches: replay.mismatches.length,
+      };
+    } finally {
+      db.close();
+    }
+  }
+
   constructor(host, { clock = Date.now } = {}) {
     if (!isAbsolute(host.database)) throw Error('Expected an absolute journal path');
     const r = registry(host);
@@ -291,12 +340,16 @@ export class LiveReview {
   // Full replay reads the stored specifications, ignoring both the reverse
   // index and all cached decisions, to detect missing invalidation edges.
   full(now, at, broken = []) {
-    const records = new Map(this.store.all().map(({ id }) => [id, this.store.get(id, true)]));
+    return LiveReview.#replay(this, now, at, broken);
+  }
+
+  static #replay({ store, space, rules }, now, at, broken) {
+    const records = new Map(store.all().map(({ id }) => [id, store.get(id, true)]));
     const active = new Map(), results = new Map(), children = new Map(), pending = new Map();
     const queue = [], mismatches = new Set(broken.map((r) => r.id));
     for (const [id, { spec }] of records) {
       for (const { rule } of spec.checks)
-        if (!active.has(rule)) active.set(rule, this.rules.resolve(rule, now, true));
+        if (!active.has(rule)) active.set(rule, rules.resolve(rule, now, true));
       const parents = spec.needs.filter((dep) => records.has(dep));
       pending.set(id, parents.length);
       if (!parents.length) queue.push(id);
@@ -308,7 +361,7 @@ export class LiveReview {
     for (const id of queue) {
       const record = records.get(id);
       const local = assess(record.spec.checks, active, at);
-      const result = compose(id, this.space, record, local, (dep) => results.get(dep));
+      const result = compose(id, space, record, local, (dep) => results.get(dep));
       results.set(id, result);
       if (hash(result) !== hash(record.item)) mismatches.add(id);
       for (const child of children.get(id) ?? []) {
